@@ -1,0 +1,2 @@
+# Prevent Godot from scanning raw .blend source files and Python generator scripts.
+# Exported .glb models live in res://assets/models/ instead.

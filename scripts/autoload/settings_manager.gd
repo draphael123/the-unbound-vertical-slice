@@ -1,0 +1,345 @@
+extends Node
+## Global singleton (Autoload: SettingsManager) that saves, loads, and applies
+## Display/Graphics, Audio, Gameplay/Camera, and Custom Keybind preferences to user://settings.cfg.
+
+signal settings_changed()
+
+const CONFIG_PATH := "user://settings.cfg"
+
+const RESOLUTIONS: Array[Vector2i] = [
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
+]
+
+const FPS_LIMITS: Array[int] = [0, 30, 60, 120, 144]
+
+const DIFFICULTY_SCALES: Array[float] = [0.65, 1.0, 1.35]
+
+const REMAPPABLE_ACTIONS: Array[Dictionary] = [
+	{"action": "move_left", "label": "Move Left"},
+	{"action": "move_right", "label": "Move Right"},
+	{"action": "jump", "label": "Jump"},
+	{"action": "dodge", "label": "Dodge Roll"},
+	{"action": "attack_light", "label": "Light Attack"},
+	{"action": "attack_heavy", "label": "Heavy Attack"},
+	{"action": "block", "label": "Block / Timed Parry"},
+	{"action": "heal", "label": "Healing Flask"},
+	{"action": "interact", "label": "Interact"},
+]
+
+# --- Display & Graphics ---
+var display_mode: int = 0          # 0 = Windowed, 1 = Borderless, 2 = Exclusive Fullscreen
+var resolution_idx: int = 0        # Index into RESOLUTIONS
+var vsync_enabled: bool = true
+var fps_limit_idx: int = 0         # Index into FPS_LIMITS (0 = Unlimited)
+var msaa_level: int = 1            # 0 = Off, 1 = 2x, 2 = 4x
+var shadow_quality: int = 2        # 0 = Off, 1 = Low, 2 = High
+var glow_enabled: bool = true
+var brightness: float = 1.0        # 0.75 .. 1.35
+
+# --- Audio ---
+var master_volume: float = 0.85    # 0.0 .. 1.0
+var sfx_volume: float = 1.0        # 0.0 .. 1.0
+var ui_volume: float = 0.90        # 0.0 .. 1.0
+var mute_unfocused: bool = false
+
+# --- Gameplay & Camera ---
+var difficulty_idx: int = 1        # 0 = Story (0.65x), 1 = Standard (1.0x), 2 = Brutal (1.35x)
+var screen_shake_scale: float = 1.0   # 0.0 .. 1.5
+var hitstop_enabled: bool = true
+var camera_fov: float = 48.0          # 42.0 .. 58.0
+var camera_lookahead_scale: float = 1.0  # 0.0 .. 1.5
+var show_controls_hint: bool = true
+var show_fps_counter: bool = false
+
+var _window_focused: bool = true
+var _default_bindings: Dictionary = {}  # action -> Array[InputEvent]
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_snapshot_default_bindings()
+	load_settings()
+	apply_settings()
+	get_tree().node_added.connect(_on_tree_node_added)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_window_focused = false
+		_apply_audio_settings()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_window_focused = true
+		_apply_audio_settings()
+
+
+func _snapshot_default_bindings() -> void:
+	_default_bindings.clear()
+	for entry in REMAPPABLE_ACTIONS:
+		var act := String(entry["action"])
+		var copies: Array[InputEvent] = []
+		for ev in InputMap.action_get_events(act):
+			copies.append(ev.duplicate())
+		_default_bindings[act] = copies
+
+
+func get_incoming_damage_scale() -> float:
+	return DIFFICULTY_SCALES[clampi(difficulty_idx, 0, DIFFICULTY_SCALES.size() - 1)]
+
+
+func get_category_db_offset(is_ui: bool) -> float:
+	var vol := ui_volume if is_ui else sfx_volume
+	if vol <= 0.001:
+		return -80.0
+	return linear_to_db(vol)
+
+
+func get_primary_binding_label(action_name: String) -> String:
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventKey:
+			var key_ev := ev as InputEventKey
+			var code := key_ev.physical_keycode if key_ev.physical_keycode != 0 else key_ev.keycode
+			return OS.get_keycode_string(code)
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			match mb.button_index:
+				MOUSE_BUTTON_LEFT:
+					return "Left Click"
+				MOUSE_BUTTON_RIGHT:
+					return "Right Click"
+				MOUSE_BUTTON_MIDDLE:
+					return "Middle Click"
+				_:
+					return "Mouse %d" % mb.button_index
+	return "Unbound"
+
+
+func rebind_action(action_name: String, new_event: InputEvent) -> void:
+	# Keep any gamepad bindings intact while replacing the primary keyboard/mouse binding
+	var kept_joypad: Array[InputEvent] = []
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+			kept_joypad.append(ev)
+
+	InputMap.action_erase_events(action_name)
+	InputMap.action_add_event(action_name, new_event)
+	for jp in kept_joypad:
+		InputMap.action_add_event(action_name, jp)
+
+	save_settings()
+	settings_changed.emit()
+
+
+func reset_controls_to_defaults() -> void:
+	for act in _default_bindings.keys():
+		InputMap.action_erase_events(act)
+		for ev in _default_bindings[act]:
+			InputMap.action_add_event(act, ev.duplicate())
+	save_settings()
+	settings_changed.emit()
+
+
+func reset_defaults() -> void:
+	display_mode = 0
+	resolution_idx = 0
+	vsync_enabled = true
+	fps_limit_idx = 0
+	msaa_level = 1
+	shadow_quality = 2
+	glow_enabled = true
+	brightness = 1.0
+
+	master_volume = 0.85
+	sfx_volume = 1.0
+	ui_volume = 0.90
+	mute_unfocused = false
+
+	difficulty_idx = 1
+	screen_shake_scale = 1.0
+	hitstop_enabled = true
+	camera_fov = 48.0
+	camera_lookahead_scale = 1.0
+	show_controls_hint = true
+	show_fps_counter = false
+
+	reset_controls_to_defaults()
+	apply_settings()
+	save_settings()
+
+
+func apply_settings() -> void:
+	# 1. Window mode & resolution (desktop only; browser viewport controls Web canvas)
+	if not OS.has_feature("web"):
+		match display_mode:
+			0:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				var res := RESOLUTIONS[clampi(resolution_idx, 0, RESOLUTIONS.size() - 1)]
+				DisplayServer.window_set_size(res)
+			1:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			2:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+		# 2. VSync & FPS Cap
+		DisplayServer.window_set_vsync_mode(
+			DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
+		)
+		Engine.max_fps = FPS_LIMITS[clampi(fps_limit_idx, 0, FPS_LIMITS.size() - 1)]
+	elif display_mode > 0:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+	# 3. Viewport MSAA 3D
+	var vp := get_viewport()
+	if vp != null:
+		match clampi(msaa_level, 0, 2):
+			0:
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+			1:
+				vp.msaa_3d = Viewport.MSAA_2X
+			2:
+				vp.msaa_3d = Viewport.MSAA_4X
+
+	# 4. Shadow atlas & active scene environment/lights
+	var shadow_size := 2048 if shadow_quality == 1 else 4096
+	RenderingServer.directional_shadow_atlas_set_size(shadow_size, true)
+	_apply_scene_graphics(get_tree().current_scene)
+
+	# 5. Audio
+	_apply_audio_settings()
+
+	settings_changed.emit()
+
+
+func _apply_audio_settings() -> void:
+	var master_idx := AudioServer.get_bus_index("Master")
+	if master_idx >= 0:
+		var should_mute := (master_volume <= 0.001) or (mute_unfocused and not _window_focused)
+		AudioServer.set_bus_mute(master_idx, should_mute)
+		AudioServer.set_bus_volume_db(master_idx, linear_to_db(max(0.001, master_volume)))
+
+
+func _on_tree_node_added(node: Node) -> void:
+	if node is WorldEnvironment:
+		_apply_world_environment(node as WorldEnvironment)
+	elif node is DirectionalLight3D:
+		(node as DirectionalLight3D).shadow_enabled = (shadow_quality > 0)
+
+
+func _apply_scene_graphics(root: Node) -> void:
+	if root == null:
+		return
+	if root is WorldEnvironment:
+		_apply_world_environment(root as WorldEnvironment)
+	elif root is DirectionalLight3D:
+		(root as DirectionalLight3D).shadow_enabled = (shadow_quality > 0)
+	for child in root.get_children():
+		_apply_scene_graphics(child)
+
+
+func _apply_world_environment(we: WorldEnvironment) -> void:
+	if we.environment == null:
+		return
+	we.environment.glow_enabled = glow_enabled
+	we.environment.adjustment_enabled = true
+	we.environment.adjustment_brightness = brightness
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("display", "mode", display_mode)
+	cfg.set_value("display", "resolution_idx", resolution_idx)
+	cfg.set_value("display", "vsync", vsync_enabled)
+	cfg.set_value("display", "fps_limit_idx", fps_limit_idx)
+	cfg.set_value("display", "msaa_level", msaa_level)
+	cfg.set_value("display", "shadow_quality", shadow_quality)
+	cfg.set_value("display", "glow_enabled", glow_enabled)
+	cfg.set_value("display", "brightness", brightness)
+
+	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "ui_volume", ui_volume)
+	cfg.set_value("audio", "mute_unfocused", mute_unfocused)
+
+	cfg.set_value("gameplay", "difficulty_idx", difficulty_idx)
+	cfg.set_value("gameplay", "screen_shake_scale", screen_shake_scale)
+	cfg.set_value("gameplay", "hitstop_enabled", hitstop_enabled)
+	cfg.set_value("gameplay", "camera_fov", camera_fov)
+	cfg.set_value("gameplay", "camera_lookahead_scale", camera_lookahead_scale)
+	cfg.set_value("gameplay", "show_controls_hint", show_controls_hint)
+	cfg.set_value("gameplay", "show_fps_counter", show_fps_counter)
+
+	# Persist primary keyboard/mouse bindings
+	for entry in REMAPPABLE_ACTIONS:
+		var act := String(entry["action"])
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventKey:
+				var ke := ev as InputEventKey
+				var code := ke.physical_keycode if ke.physical_keycode != 0 else ke.keycode
+				cfg.set_value("controls", act, {"type": "key", "code": int(code)})
+				break
+			elif ev is InputEventMouseButton:
+				var mb := ev as InputEventMouseButton
+				cfg.set_value("controls", act, {"type": "mouse", "button": int(mb.button_index)})
+				break
+
+	cfg.save(CONFIG_PATH)
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return
+
+	display_mode = clampi(int(cfg.get_value("display", "mode", display_mode)), 0, 2)
+	resolution_idx = clampi(int(cfg.get_value("display", "resolution_idx", resolution_idx)), 0, RESOLUTIONS.size() - 1)
+	vsync_enabled = bool(cfg.get_value("display", "vsync", vsync_enabled))
+	fps_limit_idx = clampi(int(cfg.get_value("display", "fps_limit_idx", fps_limit_idx)), 0, FPS_LIMITS.size() - 1)
+	msaa_level = clampi(int(cfg.get_value("display", "msaa_level", msaa_level)), 0, 2)
+	shadow_quality = clampi(int(cfg.get_value("display", "shadow_quality", shadow_quality)), 0, 2)
+	glow_enabled = bool(cfg.get_value("display", "glow_enabled", glow_enabled))
+	brightness = clampf(float(cfg.get_value("display", "brightness", brightness)), 0.75, 1.35)
+
+	master_volume = clampf(float(cfg.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", sfx_volume)), 0.0, 1.0)
+	ui_volume = clampf(float(cfg.get_value("audio", "ui_volume", ui_volume)), 0.0, 1.0)
+	mute_unfocused = bool(cfg.get_value("audio", "mute_unfocused", mute_unfocused))
+
+	difficulty_idx = clampi(int(cfg.get_value("gameplay", "difficulty_idx", difficulty_idx)), 0, DIFFICULTY_SCALES.size() - 1)
+	screen_shake_scale = clampf(float(cfg.get_value("gameplay", "screen_shake_scale", screen_shake_scale)), 0.0, 1.5)
+	hitstop_enabled = bool(cfg.get_value("gameplay", "hitstop_enabled", hitstop_enabled))
+	camera_fov = clampf(float(cfg.get_value("gameplay", "camera_fov", camera_fov)), 42.0, 58.0)
+	camera_lookahead_scale = clampf(float(cfg.get_value("gameplay", "camera_lookahead_scale", camera_lookahead_scale)), 0.0, 1.5)
+	show_controls_hint = bool(cfg.get_value("gameplay", "show_controls_hint", show_controls_hint))
+	show_fps_counter = bool(cfg.get_value("gameplay", "show_fps_counter", show_fps_counter))
+
+	# Restore saved keybindings
+	if cfg.has_section("controls"):
+		for entry in REMAPPABLE_ACTIONS:
+			var act := String(entry["action"])
+			if not cfg.has_section_key("controls", act):
+				continue
+			var data = cfg.get_value("controls", act)
+			if not (data is Dictionary):
+				continue
+			var ev: InputEvent = null
+			if data.get("type") == "key":
+				var ke := InputEventKey.new()
+				ke.physical_keycode = int(data.get("code", 0))
+				ev = ke
+			elif data.get("type") == "mouse":
+				var mb := InputEventMouseButton.new()
+				mb.button_index = int(data.get("button", 1))
+				ev = mb
+			if ev != null:
+				var kept_joypad: Array[InputEvent] = []
+				for existing in InputMap.action_get_events(act):
+					if existing is InputEventJoypadButton or existing is InputEventJoypadMotion:
+						kept_joypad.append(existing)
+				InputMap.action_erase_events(act)
+				InputMap.action_add_event(act, ev)
+				for jp in kept_joypad:
+					InputMap.action_add_event(act, jp)

@@ -1,0 +1,161 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/intro_screen.gd" id="1_intro"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="3_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/character_creator.tscn" id="4_creator"]
+
+[node name="IntroScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_intro")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.045, 0.05, 0.07, 1)
+
+[node name="AccentBand" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -185.0
+offset_bottom = 185.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.075, 0.08, 0.11, 0.65)
+
+[node name="TitleContainer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -220.0
+offset_right = 240.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Emblem" type="TextureRect" parent="TitleContainer"]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GameTitle" type="Label" parent="TitleContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.60, 1)
+theme_override_font_sizes/font_size = 44
+text = "THE  UNBOUND"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="TitleContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.72, 0.78, 0.9)
+theme_override_font_sizes/font_size = 15
+text = "A Kingdom's Final Stand  •  2.5D Soulslike Vertical Slice"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="TitleContainer"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="ButtonList" type="VBoxContainer" parent="TitleContainer"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 10
+
+[node name="StartButton" type="Button" parent="TitleContainer/ButtonList"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Rise Against Him  (Create Hero)"
+
+[node name="QuickPlayButton" type="Button" parent="TitleContainer/ButtonList"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Quick Play  (Skip to Watch-Holdout)"
+
+[node name="SettingsButton" type="Button" parent="TitleContainer/ButtonList"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Settings"
+
+[node name="QuitButton" type="Button" parent="TitleContainer/ButtonList"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Quit"
+
+[node name="CharacterCreator" parent="." instance=ExtResource("4_creator")]
+visible = false
+layout_mode = 1
+
+[node name="LoreContainer" type="VBoxContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -120.0
+offset_right = 380.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="LoreHeading" type="Label" parent="LoreContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.52, 1)
+theme_override_font_sizes/font_size = 24
+text = "I.  THE END OF THE WAR"
+horizontal_alignment = 1
+
+[node name="LoreBody" type="Label" parent="LoreContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.86, 0.90, 1)
+theme_override_font_sizes/font_size = 20
+text = "A decade of brutal war left the kingdom bled dry..."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LoreHint" type="Label" parent="LoreContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.60, 0.66, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "[Space / Click] Continue   |   [Esc] Skip Intro"
+horizontal_alignment = 1
+
+[node name="SettingsMenu" parent="." instance=ExtResource("3_settings")]
+visible = false
+layout_mode = 1
+
+[node name="FadeOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.02, 0.03, 0)

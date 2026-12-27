@@ -1,0 +1,393 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/settings_menu.gd" id="1_settings"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_panel"]
+bg_color = Color(0.065, 0.07, 0.09, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.58, 0.47, 0.31, 0.95)
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+
+[node name="SettingsMenu" type="PanelContainer"]
+process_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -330.0
+offset_top = -255.0
+offset_right = 330.0
+offset_bottom = 255.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings_panel")
+script = ExtResource("1_settings")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.83, 0.54, 1)
+theme_override_font_sizes/font_size = 24
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="Tabs" type="TabContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Display" type="VBoxContainer" parent="VBox/Tabs"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DisplayRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/DisplayRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Display Mode"
+
+[node name="DisplayOption" type="OptionButton" parent="VBox/Tabs/Display/DisplayRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="ResolutionRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/ResolutionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Window Resolution"
+
+[node name="ResolutionOption" type="OptionButton" parent="VBox/Tabs/Display/ResolutionRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="VSyncRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/VSyncRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "VSync"
+
+[node name="VSyncCheck" type="CheckButton" parent="VBox/Tabs/Display/VSyncRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="FpsRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/FpsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Max FPS Limit"
+
+[node name="FpsOption" type="OptionButton" parent="VBox/Tabs/Display/FpsRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="MsaaRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/MsaaRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Anti-Aliasing (MSAA 3D)"
+
+[node name="MsaaOption" type="OptionButton" parent="VBox/Tabs/Display/MsaaRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="ShadowRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/ShadowRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shadows Quality"
+
+[node name="ShadowOption" type="OptionButton" parent="VBox/Tabs/Display/ShadowRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="GlowRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/GlowRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Torch Bloom & Glow"
+
+[node name="GlowCheck" type="CheckButton" parent="VBox/Tabs/Display/GlowRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="BrightnessRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/BrightnessRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Brightness"
+
+[node name="BrightnessSlider" type="HSlider" parent="VBox/Tabs/Display/BrightnessRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+min_value = 75.0
+max_value = 135.0
+value = 100.0
+
+[node name="BrightnessValue" type="Label" parent="VBox/Tabs/Display/BrightnessRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Audio" type="VBoxContainer" parent="VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MasterRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Master Volume"
+
+[node name="MasterSlider" type="HSlider" parent="VBox/Tabs/Audio/MasterRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 85.0
+
+[node name="MasterValue" type="Label" parent="VBox/Tabs/Audio/MasterRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "85%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Combat & World SFX Volume"
+
+[node name="SfxSlider" type="HSlider" parent="VBox/Tabs/Audio/SfxRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 100.0
+
+[node name="SfxValue" type="Label" parent="VBox/Tabs/Audio/SfxRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="UiRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/UiRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UI & Chime Volume"
+
+[node name="UiSlider" type="HSlider" parent="VBox/Tabs/Audio/UiRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 90.0
+
+[node name="UiValue" type="Label" parent="VBox/Tabs/Audio/UiRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "90%"
+horizontal_alignment = 2
+
+[node name="MuteUnfocusedRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/MuteUnfocusedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Mute Audio When Window Unfocused"
+
+[node name="MuteCheck" type="CheckButton" parent="VBox/Tabs/Audio/MuteUnfocusedRow"]
+layout_mode = 2
+
+[node name="TestAudioButton" type="Button" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+text = "Test Parry Clang Sound"
+
+[node name="Gameplay" type="VBoxContainer" parent="VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="DifficultyRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/DifficultyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Difficulty (Incoming Damage)"
+
+[node name="DifficultyOption" type="OptionButton" parent="VBox/Tabs/Gameplay/DifficultyRow"]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+
+[node name="ShakeRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/ShakeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Screen Shake Intensity"
+
+[node name="ShakeSlider" type="HSlider" parent="VBox/Tabs/Gameplay/ShakeRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+max_value = 150.0
+value = 100.0
+
+[node name="ShakeValue" type="Label" parent="VBox/Tabs/Gameplay/ShakeRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="HitstopRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/HitstopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Impact Hitstop (Combat Freeze-Frames)"
+
+[node name="HitstopCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/HitstopRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="FovRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/FovRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Camera Field of View (FOV)"
+
+[node name="FovSlider" type="HSlider" parent="VBox/Tabs/Gameplay/FovRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+min_value = 42.0
+max_value = 58.0
+value = 48.0
+
+[node name="FovValue" type="Label" parent="VBox/Tabs/Gameplay/FovRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "48°"
+horizontal_alignment = 2
+
+[node name="LookaheadRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Camera Lookahead"
+
+[node name="LookaheadSlider" type="HSlider" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+max_value = 150.0
+value = 100.0
+
+[node name="LookaheadValue" type="Label" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="HintRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/HintRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show HUD Controls Hint"
+
+[node name="HintCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/HintRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="FpsCounterRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/FpsCounterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show FPS Counter"
+
+[node name="FpsCounterCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/FpsCounterRow"]
+layout_mode = 2
+
+[node name="Controls" type="VBoxContainer" parent="VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RebindStatus" type="Label" parent="VBox/Tabs/Controls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.80, 0.50, 1)
+theme_override_font_sizes/font_size = 12
+text = "Click any action to rebind its keyboard or mouse input (gamepad kept intact)."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/Tabs/Controls"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="KeybindList" type="VBoxContainer" parent="VBox/Tabs/Controls/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ResetControlsButton" type="Button" parent="VBox/Tabs/Controls"]
+layout_mode = 2
+text = "Reset Controls to Defaults"
+
+[node name="ButtonRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ResetButton" type="Button" parent="VBox/ButtonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset All Defaults"
+
+[node name="BackButton" type="Button" parent="VBox/ButtonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Back"

@@ -1,0 +1,11 @@
+# Godot 4 local import cache
+.godot/
+*.translation
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# Python cache
+__pycache__/
+*.pyc

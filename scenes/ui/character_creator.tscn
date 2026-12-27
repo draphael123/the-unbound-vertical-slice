@@ -1,0 +1,468 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/character_creator.gd" id="1_creator"]
+[ext_resource type="Script" path="res://scripts/components/model_rig.gd" id="2_rig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.06, 0.065, 0.085, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.56, 0.45, 0.30, 0.95)
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subbox"]
+bg_color = Color(0.04, 0.045, 0.06, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.28, 0.24, 0.85)
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.045, 0.05, 0.07, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.27, 0.35, 1)
+ambient_light_energy = 0.75
+
+[node name="CharacterCreator" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_creator")
+
+[node name="MainPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -310.0
+offset_right = 520.0
+offset_bottom = 310.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="HBox" type="HBoxContainer" parent="MainPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="LeftColumn" type="VBoxContainer" parent="MainPanel/HBox"]
+custom_minimum_size = Vector2(410, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="Label" parent="MainPanel/HBox/LeftColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.83, 0.54, 1)
+theme_override_font_sizes/font_size = 22
+text = "THE REBELLIOUS THRALL"
+horizontal_alignment = 1
+
+[node name="ClassBadge" type="Label" parent="MainPanel/HBox/LeftColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.79, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "Class: Garrison Knight (Sword & Shield)  •  More classes coming soon"
+horizontal_alignment = 1
+
+[node name="ViewportFrame" type="PanelContainer" parent="MainPanel/HBox/LeftColumn"]
+custom_minimum_size = Vector2(390, 340)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subbox")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="MainPanel/HBox/LeftColumn/ViewportFrame"]
+layout_mode = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(366, 320)
+render_target_update_mode = 4
+
+[node name="StageRoot" type="Node3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot"]
+environment = SubResource("Environment_preview")
+
+[node name="PreviewCam" type="Camera3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot"]
+transform = Transform3D(1, 0, 0, 0, 0.99, 0.14, 0, -0.14, 0.99, 0, 1.35, 3.15)
+fov = 42.0
+
+[node name="TorchLight" type="OmniLight3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.0, 2.1)
+light_color = Color(1, 0.72, 0.38, 1)
+light_energy = 2.6
+omni_range = 8.0
+
+[node name="RimLight" type="DirectionalLight3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot"]
+transform = Transform3D(0.85, -0.25, -0.46, 0.0, 0.88, -0.48, 0.53, 0.41, 0.74, -2, 3, -2)
+light_color = Color(0.58, 0.74, 1, 1)
+light_energy = 1.25
+
+[node name="Turntable" type="Node3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot"]
+transform = Transform3D(0.82, 0, 0.57, 0, 1, 0, -0.57, 0, 0.82, 0, 0, 0)
+
+[node name="ModelRig" type="Node3D" parent="MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot/Turntable"]
+script = ExtResource("2_rig")
+model_path = "res://assets/models/hero.glb"
+fallback_archetype = "hero"
+
+[node name="PreviewControls" type="HBoxContainer" parent="MainPanel/HBox/LeftColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="RotLeftBtn" type="Button" parent="MainPanel/HBox/LeftColumn/PreviewControls"]
+layout_mode = 2
+text = "◀ Turn"
+
+[node name="SwingBtn" type="Button" parent="MainPanel/HBox/LeftColumn/PreviewControls"]
+layout_mode = 2
+text = "Test Slash"
+
+[node name="RotRightBtn" type="Button" parent="MainPanel/HBox/LeftColumn/PreviewControls"]
+layout_mode = 2
+text = "Turn ▶"
+
+[node name="InfoBox" type="VBoxContainer" parent="MainPanel/HBox/LeftColumn"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OriginDesc" type="Label" parent="MainPanel/HBox/LeftColumn/InfoBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.76, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "Regiment — Iron Vanguard"
+autowrap_mode = 3
+
+[node name="KeepsakeDesc" type="Label" parent="MainPanel/HBox/LeftColumn/InfoBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.80, 0.50, 1)
+theme_override_font_sizes/font_size = 12
+text = "Keepsake — Warden's Flask: +1 Starting Healing Flask"
+autowrap_mode = 3
+
+[node name="RightColumn" type="VBoxContainer" parent="MainPanel/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 11
+
+[node name="CustomizeHeader" type="Label" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.83, 0.54, 1)
+theme_override_font_sizes/font_size = 18
+text = "IDENTITY & APPEARANCE"
+
+[node name="NameRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/NameRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Name"
+
+[node name="NameInput" type="LineEdit" parent="MainPanel/HBox/RightColumn/NameRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Unbound"
+placeholder_text = "Enter soldier name..."
+max_length = 20
+
+[node name="OriginRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/OriginRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "War Regiment"
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/OriginRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/OriginRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Iron Vanguard"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/OriginRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="KeepsakeRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/KeepsakeRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Starting Relic"
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/KeepsakeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/KeepsakeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Warden's Flask"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/KeepsakeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="HairStyleRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/HairStyleRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Helm / Hair Style"
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/HairStyleRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/HairStyleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Knight Helm"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/HairStyleRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="SkinRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/SkinRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Skin Tone"
+
+[node name="Swatch" type="ColorRect" parent="MainPanel/HBox/RightColumn/SkinRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.76, 0.61, 0.5, 1)
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/SkinRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/SkinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Weathered Fair"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/SkinRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="HairColorRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/HairColorRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Hair / Plume Color"
+
+[node name="Swatch" type="ColorRect" parent="MainPanel/HBox/RightColumn/HairColorRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.11, 0.11, 0.13, 1)
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/HairColorRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/HairColorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Raven Black"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/HairColorRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="CloakRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/CloakRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Cloak & Cowl"
+
+[node name="Swatch" type="ColorRect" parent="MainPanel/HBox/RightColumn/CloakRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.38, 0.11, 0.13, 1)
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/CloakRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/CloakRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Blood Crimson"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/CloakRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="ArmorRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/ArmorRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Armor Finish"
+
+[node name="Swatch" type="ColorRect" parent="MainPanel/HBox/RightColumn/ArmorRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.24, 0.27, 0.34, 1)
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/ArmorRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/ArmorRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tarnished Steel"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/ArmorRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="EyeRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/EyeRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Eye / Visor Glow"
+
+[node name="Swatch" type="ColorRect" parent="MainPanel/HBox/RightColumn/EyeRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.95, 0.78, 0.4, 1)
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/EyeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/EyeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ember Gold"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/EyeRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="VoiceRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="MainPanel/HBox/RightColumn/VoiceRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "Voice Pitch"
+
+[node name="PrevBtn" type="Button" parent="MainPanel/HBox/RightColumn/VoiceRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "◀"
+
+[node name="Value" type="Label" parent="MainPanel/HBox/RightColumn/VoiceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Balanced"
+horizontal_alignment = 1
+
+[node name="NextBtn" type="Button" parent="MainPanel/HBox/RightColumn/VoiceRow"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="Spacer" type="Control" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ActionRow" type="HBoxContainer" parent="MainPanel/HBox/RightColumn"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="RandomizeButton" type="Button" parent="MainPanel/HBox/RightColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Randomize"
+
+[node name="BackButton" type="Button" parent="MainPanel/HBox/RightColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Back"
+
+[node name="EmbarkButton" type="Button" parent="MainPanel/HBox/RightColumn/ActionRow"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Embark ▶"

@@ -1,0 +1,1 @@
+# Prevent Godot from importing its own HTML5/Web export output files.

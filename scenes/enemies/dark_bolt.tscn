@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/dark_bolt.gd" id="1_bolt"]
+[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="2_hitbox"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bolt"]
+radius = 0.22
+
+[node name="DarkBolt" type="Area3D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_bolt")
+
+[node name="WallShape" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_bolt")
+
+[node name="Hitbox" type="Area3D" parent="."]
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("2_hitbox")
+
+[node name="HitShape" type="CollisionShape3D" parent="Hitbox"]
+shape = SubResource("SphereShape3D_bolt")

@@ -1,0 +1,82 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/level_builder.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/world/camera_25d.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/world/sanctuary.tscn" id="4_sanctuary"]
+[ext_resource type="PackedScene" path="res://scenes/world/shortcut_gate.tscn" id="5_shortcut"]
+[ext_resource type="PackedScene" path="res://scenes/world/fog_gate.tscn" id="6_fog"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/hollow_soldier.tscn" id="7_soldier"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/cultist_archer.tscn" id="8_archer"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/sunken_warden.tscn" id="9_boss"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="10_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gothic"]
+sky_top_color = Color(0.04, 0.05, 0.08, 1)
+sky_horizon_color = Color(0.09, 0.11, 0.15, 1)
+ground_bottom_color = Color(0.03, 0.03, 0.04, 1)
+ground_horizon_color = Color(0.07, 0.08, 0.11, 1)
+
+[sub_resource type="Sky" id="Sky_gothic"]
+sky_material = SubResource("ProceduralSkyMaterial_gothic")
+
+[sub_resource type="Environment" id="Environment_gothic"]
+background_mode = 2
+sky = SubResource("Sky_gothic")
+ambient_light_source = 2
+ambient_light_color = Color(0.18, 0.21, 0.28, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.15
+fog_enabled = true
+fog_light_color = Color(0.07, 0.09, 0.13, 1)
+fog_density = 0.018
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_gothic")
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.92, -0.26, 0.28, 0.0, 0.73, 0.68, -0.39, -0.62, 0.67, 12, 18, 12)
+light_color = Color(0.68, 0.78, 0.95, 1)
+light_energy = 0.72
+shadow_enabled = true
+
+[node name="LevelBuilder" type="Node3D" parent="."]
+script = ExtResource("1_level")
+
+[node name="Sanctuary" parent="." instance=ExtResource("4_sanctuary")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="ShortcutGate" parent="." instance=ExtResource("5_shortcut")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 0)
+
+[node name="FogGate" parent="." instance=ExtResource("6_fog")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.0, 0, 0)
+boss_node_path = NodePath("../SunkenWarden")
+
+[node name="HollowSoldierRampart" parent="." instance=ExtResource("7_soldier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.0, 4.55, 0)
+
+[node name="HollowSoldierCourtyard" parent="." instance=ExtResource("7_soldier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.0, 0.05, 0)
+
+[node name="CultistArcherTower" parent="." instance=ExtResource("8_archer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.6, 6.65, 0)
+
+[node name="SunkenWarden" parent="." instance=ExtResource("9_boss")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0.05, 0)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.1, 0)
+
+[node name="Camera25D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 2.2, 11.8)
+fov = 48.0
+script = ExtResource("2_camera")
+target_path = NodePath("../Player")
+
+[node name="HUD" parent="." instance=ExtResource("10_hud")]
