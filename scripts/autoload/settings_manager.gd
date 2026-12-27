@@ -14,8 +14,9 @@ const RESOLUTIONS: Array[Vector2i] = [
 ]
 
 const FPS_LIMITS: Array[int] = [0, 30, 60, 120, 144]
-
 const DIFFICULTY_SCALES: Array[float] = [0.65, 1.0, 1.35]
+const VFX_SCALES: Array[float] = [0.40, 0.75, 1.0]
+const PARRY_WINDOWS: Array[float] = [0.16, 0.20, 0.28]
 
 const REMAPPABLE_ACTIONS: Array[Dictionary] = [
 	{"action": "move_left", "label": "Move Left"},
@@ -36,23 +37,30 @@ var vsync_enabled: bool = true
 var fps_limit_idx: int = 0         # Index into FPS_LIMITS (0 = Unlimited)
 var msaa_level: int = 1            # 0 = Off, 1 = 2x, 2 = 4x
 var shadow_quality: int = 2        # 0 = Off, 1 = Low, 2 = High
+var vfx_quality: int = 2           # 0 = Low, 1 = Medium, 2 = High
 var glow_enabled: bool = true
+var fog_enabled: bool = true
 var brightness: float = 1.0        # 0.75 .. 1.35
+var contrast: float = 1.0          # 0.80 .. 1.30
 
 # --- Audio ---
 var master_volume: float = 0.85    # 0.0 .. 1.0
+var music_volume: float = 0.75     # 0.0 .. 1.0 (ambience wind & boss music)
 var sfx_volume: float = 1.0        # 0.0 .. 1.0
 var ui_volume: float = 0.90        # 0.0 .. 1.0
 var mute_unfocused: bool = false
 
 # --- Gameplay & Camera ---
 var difficulty_idx: int = 1        # 0 = Story (0.65x), 1 = Standard (1.0x), 2 = Brutal (1.35x)
+var parry_window_idx: int = 1      # 0 = Tight (0.16s), 1 = Standard (0.20s), 2 = Forgiving (0.28s)
 var screen_shake_scale: float = 1.0   # 0.0 .. 1.5
 var hitstop_enabled: bool = true
+var show_damage_numbers: bool = true
 var camera_fov: float = 48.0          # 42.0 .. 58.0
 var camera_lookahead_scale: float = 1.0  # 0.0 .. 1.5
 var show_controls_hint: bool = true
 var show_fps_counter: bool = false
+var skip_intro_slides: bool = false
 
 var _window_focused: bool = true
 var _default_bindings: Dictionary = {}  # action -> Array[InputEvent]
@@ -89,6 +97,14 @@ func get_incoming_damage_scale() -> float:
 	return DIFFICULTY_SCALES[clampi(difficulty_idx, 0, DIFFICULTY_SCALES.size() - 1)]
 
 
+func get_vfx_scale() -> float:
+	return VFX_SCALES[clampi(vfx_quality, 0, VFX_SCALES.size() - 1)]
+
+
+func get_parry_window() -> float:
+	return PARRY_WINDOWS[clampi(parry_window_idx, 0, PARRY_WINDOWS.size() - 1)]
+
+
 func get_category_db_offset(is_ui: bool) -> float:
 	var vol := ui_volume if is_ui else sfx_volume
 	if vol <= 0.001:
@@ -117,7 +133,6 @@ func get_primary_binding_label(action_name: String) -> String:
 
 
 func rebind_action(action_name: String, new_event: InputEvent) -> void:
-	# Keep any gamepad bindings intact while replacing the primary keyboard/mouse binding
 	var kept_joypad: Array[InputEvent] = []
 	for ev in InputMap.action_get_events(action_name):
 		if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
@@ -148,21 +163,28 @@ func reset_defaults() -> void:
 	fps_limit_idx = 0
 	msaa_level = 1
 	shadow_quality = 2
+	vfx_quality = 2
 	glow_enabled = true
+	fog_enabled = true
 	brightness = 1.0
+	contrast = 1.0
 
 	master_volume = 0.85
+	music_volume = 0.75
 	sfx_volume = 1.0
 	ui_volume = 0.90
 	mute_unfocused = false
 
 	difficulty_idx = 1
+	parry_window_idx = 1
 	screen_shake_scale = 1.0
 	hitstop_enabled = true
+	show_damage_numbers = true
 	camera_fov = 48.0
 	camera_lookahead_scale = 1.0
 	show_controls_hint = true
 	show_fps_counter = false
+	skip_intro_slides = false
 
 	reset_controls_to_defaults()
 	apply_settings()
@@ -244,8 +266,10 @@ func _apply_world_environment(we: WorldEnvironment) -> void:
 	if we.environment == null:
 		return
 	we.environment.glow_enabled = glow_enabled
+	we.environment.fog_enabled = fog_enabled
 	we.environment.adjustment_enabled = true
 	we.environment.adjustment_brightness = brightness
+	we.environment.adjustment_contrast = contrast
 
 
 func save_settings() -> void:
@@ -256,23 +280,29 @@ func save_settings() -> void:
 	cfg.set_value("display", "fps_limit_idx", fps_limit_idx)
 	cfg.set_value("display", "msaa_level", msaa_level)
 	cfg.set_value("display", "shadow_quality", shadow_quality)
+	cfg.set_value("display", "vfx_quality", vfx_quality)
 	cfg.set_value("display", "glow_enabled", glow_enabled)
+	cfg.set_value("display", "fog_enabled", fog_enabled)
 	cfg.set_value("display", "brightness", brightness)
+	cfg.set_value("display", "contrast", contrast)
 
 	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
 	cfg.set_value("audio", "ui_volume", ui_volume)
 	cfg.set_value("audio", "mute_unfocused", mute_unfocused)
 
 	cfg.set_value("gameplay", "difficulty_idx", difficulty_idx)
+	cfg.set_value("gameplay", "parry_window_idx", parry_window_idx)
 	cfg.set_value("gameplay", "screen_shake_scale", screen_shake_scale)
 	cfg.set_value("gameplay", "hitstop_enabled", hitstop_enabled)
+	cfg.set_value("gameplay", "show_damage_numbers", show_damage_numbers)
 	cfg.set_value("gameplay", "camera_fov", camera_fov)
 	cfg.set_value("gameplay", "camera_lookahead_scale", camera_lookahead_scale)
 	cfg.set_value("gameplay", "show_controls_hint", show_controls_hint)
 	cfg.set_value("gameplay", "show_fps_counter", show_fps_counter)
+	cfg.set_value("gameplay", "skip_intro_slides", skip_intro_slides)
 
-	# Persist primary keyboard/mouse bindings
 	for entry in REMAPPABLE_ACTIONS:
 		var act := String(entry["action"])
 		for ev in InputMap.action_get_events(act):
@@ -300,23 +330,29 @@ func load_settings() -> void:
 	fps_limit_idx = clampi(int(cfg.get_value("display", "fps_limit_idx", fps_limit_idx)), 0, FPS_LIMITS.size() - 1)
 	msaa_level = clampi(int(cfg.get_value("display", "msaa_level", msaa_level)), 0, 2)
 	shadow_quality = clampi(int(cfg.get_value("display", "shadow_quality", shadow_quality)), 0, 2)
+	vfx_quality = clampi(int(cfg.get_value("display", "vfx_quality", vfx_quality)), 0, 2)
 	glow_enabled = bool(cfg.get_value("display", "glow_enabled", glow_enabled))
+	fog_enabled = bool(cfg.get_value("display", "fog_enabled", fog_enabled))
 	brightness = clampf(float(cfg.get_value("display", "brightness", brightness)), 0.75, 1.35)
+	contrast = clampf(float(cfg.get_value("display", "contrast", contrast)), 0.80, 1.30)
 
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
+	music_volume = clampf(float(cfg.get_value("audio", "music_volume", music_volume)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", sfx_volume)), 0.0, 1.0)
 	ui_volume = clampf(float(cfg.get_value("audio", "ui_volume", ui_volume)), 0.0, 1.0)
 	mute_unfocused = bool(cfg.get_value("audio", "mute_unfocused", mute_unfocused))
 
 	difficulty_idx = clampi(int(cfg.get_value("gameplay", "difficulty_idx", difficulty_idx)), 0, DIFFICULTY_SCALES.size() - 1)
+	parry_window_idx = clampi(int(cfg.get_value("gameplay", "parry_window_idx", parry_window_idx)), 0, PARRY_WINDOWS.size() - 1)
 	screen_shake_scale = clampf(float(cfg.get_value("gameplay", "screen_shake_scale", screen_shake_scale)), 0.0, 1.5)
 	hitstop_enabled = bool(cfg.get_value("gameplay", "hitstop_enabled", hitstop_enabled))
+	show_damage_numbers = bool(cfg.get_value("gameplay", "show_damage_numbers", show_damage_numbers))
 	camera_fov = clampf(float(cfg.get_value("gameplay", "camera_fov", camera_fov)), 42.0, 58.0)
 	camera_lookahead_scale = clampf(float(cfg.get_value("gameplay", "camera_lookahead_scale", camera_lookahead_scale)), 0.0, 1.5)
 	show_controls_hint = bool(cfg.get_value("gameplay", "show_controls_hint", show_controls_hint))
 	show_fps_counter = bool(cfg.get_value("gameplay", "show_fps_counter", show_fps_counter))
+	skip_intro_slides = bool(cfg.get_value("gameplay", "skip_intro_slides", skip_intro_slides))
 
-	# Restore saved keybindings
 	if cfg.has_section("controls"):
 		for entry in REMAPPABLE_ACTIONS:
 			var act := String(entry["action"])

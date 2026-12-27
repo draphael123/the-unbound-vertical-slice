@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 GameState="*res://scripts/autoload/game_state.gd"
 SettingsManager="*res://scripts/autoload/settings_manager.gd"
 SoundManager="*res://scripts/autoload/sound_manager.gd"
+VFXManager="*res://scripts/autoload/vfx_manager.gd"
 
 [display]
 

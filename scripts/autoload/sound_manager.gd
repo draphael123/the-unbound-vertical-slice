@@ -1,10 +1,10 @@
 extends Node
-## Global singleton (Autoload: SoundManager) managing a polyphonic pool of AudioStreamPlayers
-## for combat, world, boss, and UI sound effects. Routed to the Master bus so SettingsManager
-## controls volume automatically.
+## Global singleton (Autoload: SoundManager) managing a polyphonic SFX pool
+## AND seamless crossfading gothic wind ambience + boss battle music.
 
 const AUDIO_DIR := "res://assets/audio/"
 const POOL_SIZE := 10
+const UI_SOUNDS: Array[String] = ["ui_click", "level_up"]
 
 const SOUND_NAMES: Array[String] = [
 	"sword_swing",
@@ -30,6 +30,11 @@ var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next_index: int = 0
 
+var _ambience_player: AudioStreamPlayer = null
+var _boss_player: AudioStreamPlayer = null
+var _boss_music_active: bool = false
+var _music_blend: float = 0.0  # 0.0 = ambience wind, 1.0 = boss music
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -42,7 +47,7 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 
-	# Load all WAV files from res://assets/audio/
+	# Load all one-shot WAV SFX
 	for sfx_name in SOUND_NAMES:
 		var path := "%s%s.wav" % [AUDIO_DIR, sfx_name]
 		if ResourceLoader.exists(path):
@@ -50,8 +55,67 @@ func _ready() -> void:
 			if stream is AudioStream:
 				_streams[sfx_name] = stream
 
+	# Setup seamless looping gothic ambience + boss battle music
+	_ambience_player = _make_loop_player(AUDIO_DIR + "ambience_wind.wav", -12.0)
+	_boss_player = _make_loop_player(AUDIO_DIR + "music_boss.wav", -80.0)
 
-const UI_SOUNDS: Array[String] = ["ui_click", "level_up"]
+	GameState.boss_started.connect(func(_n, _m): _boss_music_active = true)
+	GameState.boss_defeated.connect(func(_n): _boss_music_active = false)
+	GameState.sanctuary_rested.connect(func(): _boss_music_active = false)
+	SettingsManager.settings_changed.connect(_update_music_volumes)
+
+	if _ambience_player.stream != null:
+		_ambience_player.play()
+	_update_music_volumes()
+
+
+func _process(delta: float) -> void:
+	var target := 1.0 if _boss_music_active else 0.0
+	if absf(_music_blend - target) > 0.005:
+		_music_blend = move_toward(_music_blend, target, delta * 0.9)
+		if _boss_music_active and _boss_player != null and _boss_player.stream != null and not _boss_player.playing:
+			_boss_player.play()
+		_update_music_volumes()
+		if not _boss_music_active and _music_blend <= 0.01 and _boss_player != null and _boss_player.playing:
+			_boss_player.stop()
+
+
+func _make_loop_player(path: String, initial_db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = "Master"
+	p.volume_db = initial_db
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(p)
+	if ResourceLoader.exists(path):
+		var s := load(path)
+		if s is AudioStreamWAV:
+			var wav := (s as AudioStreamWAV).duplicate() as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			var bytes_per_sample := 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+			var channels := 2 if wav.stereo else 1
+			wav.loop_end = int(wav.data.size() / max(1, bytes_per_sample * channels))
+			p.stream = wav
+		elif s is AudioStream:
+			p.stream = s
+	return p
+
+
+func _update_music_volumes() -> void:
+	var music_vol: float = SettingsManager.music_volume
+	if music_vol <= 0.001:
+		if _ambience_player != null:
+			_ambience_player.volume_db = -80.0
+		if _boss_player != null:
+			_boss_player.volume_db = -80.0
+		return
+
+	var base_db := linear_to_db(music_vol)
+	var amb_gain := clampf(1.0 - _music_blend * 0.75, 0.05, 1.0)
+	if _ambience_player != null:
+		_ambience_player.volume_db = base_db - 11.0 + linear_to_db(amb_gain)
+	if _boss_player != null:
+		_boss_player.volume_db = (base_db - 6.5 + linear_to_db(max(0.001, _music_blend))) if _music_blend > 0.01 else -80.0
 
 
 func play(sfx_name: String, volume_db: float = -3.0, pitch_scale: float = 1.0, pitch_jitter: float = 0.06) -> void:

@@ -117,6 +117,9 @@ func _on_creator_back() -> void:
 func _on_creator_embark() -> void:
 	if _is_transitioning:
 		return
+	if SettingsManager.skip_intro_slides:
+		_launch_game()
+		return
 	_is_transitioning = true
 	_in_lore_intro = true
 	_slide_index = 0

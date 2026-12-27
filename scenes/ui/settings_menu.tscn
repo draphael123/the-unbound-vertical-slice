@@ -21,10 +21,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -330.0
-offset_top = -255.0
-offset_right = 330.0
-offset_bottom = 255.0
+offset_left = -345.0
+offset_top = -270.0
+offset_right = 345.0
+offset_bottom = 270.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_settings_panel")
@@ -46,111 +46,168 @@ layout_mode = 2
 size_flags_vertical = 3
 current_tab = 0
 
-[node name="Display" type="VBoxContainer" parent="VBox/Tabs"]
+[node name="Display" type="MarginContainer" parent="VBox/Tabs"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
-[node name="DisplayRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="Scroll" type="ScrollContainer" parent="VBox/Tabs/Display"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/DisplayRow"]
+[node name="List" type="VBoxContainer" parent="VBox/Tabs/Display/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="DisplayRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/DisplayRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Display Mode"
 
-[node name="DisplayOption" type="OptionButton" parent="VBox/Tabs/Display/DisplayRow"]
+[node name="DisplayOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/DisplayRow"]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 
-[node name="ResolutionRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="ResolutionRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/ResolutionRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/ResolutionRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Window Resolution"
 
-[node name="ResolutionOption" type="OptionButton" parent="VBox/Tabs/Display/ResolutionRow"]
+[node name="ResolutionOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/ResolutionRow"]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 
-[node name="VSyncRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="VSyncRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/VSyncRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/VSyncRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "VSync"
 
-[node name="VSyncCheck" type="CheckButton" parent="VBox/Tabs/Display/VSyncRow"]
+[node name="VSyncCheck" type="CheckButton" parent="VBox/Tabs/Display/Scroll/List/VSyncRow"]
 layout_mode = 2
 button_pressed = true
 
-[node name="FpsRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="FpsRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/FpsRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/FpsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Max FPS Limit"
 
-[node name="FpsOption" type="OptionButton" parent="VBox/Tabs/Display/FpsRow"]
+[node name="FpsOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/FpsRow"]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 
-[node name="MsaaRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="MsaaRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/MsaaRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/MsaaRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Anti-Aliasing (MSAA 3D)"
 
-[node name="MsaaOption" type="OptionButton" parent="VBox/Tabs/Display/MsaaRow"]
+[node name="MsaaOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/MsaaRow"]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 
-[node name="ShadowRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="ShadowRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/ShadowRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/ShadowRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Shadows Quality"
 
-[node name="ShadowOption" type="OptionButton" parent="VBox/Tabs/Display/ShadowRow"]
+[node name="ShadowOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/ShadowRow"]
 custom_minimum_size = Vector2(230, 0)
 layout_mode = 2
 
-[node name="GlowRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="VfxRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/GlowRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/VfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Particles & Ash Quality"
+
+[node name="VfxOption" type="OptionButton" parent="VBox/Tabs/Display/Scroll/List/VfxRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+
+[node name="GlowRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/GlowRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Torch Bloom & Glow"
 
-[node name="GlowCheck" type="CheckButton" parent="VBox/Tabs/Display/GlowRow"]
+[node name="GlowCheck" type="CheckButton" parent="VBox/Tabs/Display/Scroll/List/GlowRow"]
 layout_mode = 2
 button_pressed = true
 
-[node name="BrightnessRow" type="HBoxContainer" parent="VBox/Tabs/Display"]
+[node name="FogRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/FogRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Atmospheric Distance Fog"
+
+[node name="FogCheck" type="CheckButton" parent="VBox/Tabs/Display/Scroll/List/FogRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="BrightnessRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="VBox/Tabs/Display/BrightnessRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/BrightnessRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Brightness"
 
-[node name="BrightnessSlider" type="HSlider" parent="VBox/Tabs/Display/BrightnessRow"]
+[node name="BrightnessSlider" type="HSlider" parent="VBox/Tabs/Display/Scroll/List/BrightnessRow"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 min_value = 75.0
 max_value = 135.0
 value = 100.0
 
-[node name="BrightnessValue" type="Label" parent="VBox/Tabs/Display/BrightnessRow"]
+[node name="BrightnessValue" type="Label" parent="VBox/Tabs/Display/Scroll/List/BrightnessRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="ContrastRow" type="HBoxContainer" parent="VBox/Tabs/Display/Scroll/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Display/Scroll/List/ContrastRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Contrast"
+
+[node name="ContrastSlider" type="HSlider" parent="VBox/Tabs/Display/Scroll/List/ContrastRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+min_value = 80.0
+max_value = 130.0
+value = 100.0
+
+[node name="ContrastValue" type="Label" parent="VBox/Tabs/Display/Scroll/List/ContrastRow"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "100%"
@@ -159,7 +216,7 @@ horizontal_alignment = 2
 [node name="Audio" type="VBoxContainer" parent="VBox/Tabs"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 13
 
 [node name="MasterRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
 layout_mode = 2
@@ -179,6 +236,26 @@ value = 85.0
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "85%"
+horizontal_alignment = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ambience & Boss Music Volume"
+
+[node name="MusicSlider" type="HSlider" parent="VBox/Tabs/Audio/MusicRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 75.0
+
+[node name="MusicValue" type="Label" parent="VBox/Tabs/Audio/MusicRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "75%"
 horizontal_alignment = 2
 
 [node name="SfxRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
@@ -236,120 +313,166 @@ layout_mode = 2
 layout_mode = 2
 text = "Test Parry Clang Sound"
 
-[node name="Gameplay" type="VBoxContainer" parent="VBox/Tabs"]
+[node name="Gameplay" type="MarginContainer" parent="VBox/Tabs"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 11
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
-[node name="DifficultyRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="Scroll" type="ScrollContainer" parent="VBox/Tabs/Gameplay"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/DifficultyRow"]
+[node name="List" type="VBoxContainer" parent="VBox/Tabs/Gameplay/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="DifficultyRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/DifficultyRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Difficulty (Incoming Damage)"
 
-[node name="DifficultyOption" type="OptionButton" parent="VBox/Tabs/Gameplay/DifficultyRow"]
-custom_minimum_size = Vector2(250, 0)
+[node name="DifficultyOption" type="OptionButton" parent="VBox/Tabs/Gameplay/Scroll/List/DifficultyRow"]
+custom_minimum_size = Vector2(245, 0)
 layout_mode = 2
 
-[node name="ShakeRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="ParryRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/ParryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Parry Timing Window"
+
+[node name="ParryOption" type="OptionButton" parent="VBox/Tabs/Gameplay/Scroll/List/ParryRow"]
+custom_minimum_size = Vector2(245, 0)
+layout_mode = 2
+
+[node name="ShakeRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/ShakeRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/ShakeRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Screen Shake Intensity"
 
-[node name="ShakeSlider" type="HSlider" parent="VBox/Tabs/Gameplay/ShakeRow"]
+[node name="ShakeSlider" type="HSlider" parent="VBox/Tabs/Gameplay/Scroll/List/ShakeRow"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 max_value = 150.0
 value = 100.0
 
-[node name="ShakeValue" type="Label" parent="VBox/Tabs/Gameplay/ShakeRow"]
+[node name="ShakeValue" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/ShakeRow"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="HitstopRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="HitstopRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/HitstopRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/HitstopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Impact Hitstop (Combat Freeze-Frames)"
 
-[node name="HitstopCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/HitstopRow"]
+[node name="HitstopCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/HitstopRow"]
 layout_mode = 2
 button_pressed = true
 
-[node name="FovRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="DmgNumRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/DmgNumRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Floating Damage Numbers"
+
+[node name="DmgNumCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/DmgNumRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="FovRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/FovRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/FovRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Camera Field of View (FOV)"
 
-[node name="FovSlider" type="HSlider" parent="VBox/Tabs/Gameplay/FovRow"]
+[node name="FovSlider" type="HSlider" parent="VBox/Tabs/Gameplay/Scroll/List/FovRow"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 min_value = 42.0
 max_value = 58.0
 value = 48.0
 
-[node name="FovValue" type="Label" parent="VBox/Tabs/Gameplay/FovRow"]
+[node name="FovValue" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/FovRow"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "48°"
 horizontal_alignment = 2
 
-[node name="LookaheadRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="LookaheadRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/LookaheadRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Camera Lookahead"
 
-[node name="LookaheadSlider" type="HSlider" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+[node name="LookaheadSlider" type="HSlider" parent="VBox/Tabs/Gameplay/Scroll/List/LookaheadRow"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 max_value = 150.0
 value = 100.0
 
-[node name="LookaheadValue" type="Label" parent="VBox/Tabs/Gameplay/LookaheadRow"]
+[node name="LookaheadValue" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/LookaheadRow"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "100%"
 horizontal_alignment = 2
 
-[node name="HintRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="HintRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/HintRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/HintRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Show HUD Controls Hint"
 
-[node name="HintCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/HintRow"]
+[node name="HintCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/HintRow"]
 layout_mode = 2
 button_pressed = true
 
-[node name="FpsCounterRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay"]
+[node name="FpsCounterRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/FpsCounterRow"]
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/FpsCounterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Show FPS Counter"
 
-[node name="FpsCounterCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/FpsCounterRow"]
+[node name="FpsCounterCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/FpsCounterRow"]
+layout_mode = 2
+
+[node name="SkipIntroRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/SkipIntroRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Auto-Skip Lore Intro Slides"
+
+[node name="SkipIntroCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/SkipIntroRow"]
 layout_mode = 2
 
 [node name="Controls" type="VBoxContainer" parent="VBox/Tabs"]

@@ -135,12 +135,14 @@ func _do_windup(delta: float) -> void:
 		velocity.x = float(facing) * 5.2
 		model_rig.play_anim("AttackLight1", 1.0, true)
 		SoundManager.play("sword_heavy", -2.0, 0.85)
+		VFXManager.spawn_slash_arc(global_position + Vector3(0.0, 0.6, 0.0), facing, true, Color(1.0, 0.55, 0.22))
 	else:
 		weapon_hitbox.configure(34.0, 38.0, 9.5, true)
 		_state_timer = 0.24
 		velocity.x = float(facing) * 6.5
 		model_rig.play_anim("AttackHeavy", 1.0, true)
 		SoundManager.play("sword_heavy", -0.5, 0.72)
+		VFXManager.spawn_slash_arc(global_position + Vector3(0.0, 0.7, 0.0), facing, true, Color(1.0, 0.35, 0.14))
 		GameState.request_camera_shake(0.28, 0.18)
 
 	weapon_hitbox.set_active(true)
@@ -189,6 +191,7 @@ func _trigger_shockwave_landing() -> void:
 	shockwave_hitbox.set_active(true)
 	model_rig.play_anim("AttackHeavy", 1.0, true)
 	SoundManager.play("boss_roar", 0.5, 0.80, 0.03)
+	VFXManager.spawn_shockwave(global_position, 3.3, Color(1.0, 0.42, 0.15))
 	GameState.request_camera_shake(0.55, 0.32)
 
 

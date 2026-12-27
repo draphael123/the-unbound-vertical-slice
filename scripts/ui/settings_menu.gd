@@ -6,19 +6,25 @@ extends PanelContainer
 signal closed()
 
 # --- Display Tab ---
-@onready var display_option: OptionButton = $VBox/Tabs/Display/DisplayRow/DisplayOption
-@onready var resolution_option: OptionButton = $VBox/Tabs/Display/ResolutionRow/ResolutionOption
-@onready var vsync_check: CheckButton = $VBox/Tabs/Display/VSyncRow/VSyncCheck
-@onready var fps_option: OptionButton = $VBox/Tabs/Display/FpsRow/FpsOption
-@onready var msaa_option: OptionButton = $VBox/Tabs/Display/MsaaRow/MsaaOption
-@onready var shadow_option: OptionButton = $VBox/Tabs/Display/ShadowRow/ShadowOption
-@onready var glow_check: CheckButton = $VBox/Tabs/Display/GlowRow/GlowCheck
-@onready var brightness_slider: HSlider = $VBox/Tabs/Display/BrightnessRow/BrightnessSlider
-@onready var brightness_value: Label = $VBox/Tabs/Display/BrightnessRow/BrightnessValue
+@onready var display_option: OptionButton = $VBox/Tabs/Display/Scroll/List/DisplayRow/DisplayOption
+@onready var resolution_option: OptionButton = $VBox/Tabs/Display/Scroll/List/ResolutionRow/ResolutionOption
+@onready var vsync_check: CheckButton = $VBox/Tabs/Display/Scroll/List/VSyncRow/VSyncCheck
+@onready var fps_option: OptionButton = $VBox/Tabs/Display/Scroll/List/FpsRow/FpsOption
+@onready var msaa_option: OptionButton = $VBox/Tabs/Display/Scroll/List/MsaaRow/MsaaOption
+@onready var shadow_option: OptionButton = $VBox/Tabs/Display/Scroll/List/ShadowRow/ShadowOption
+@onready var vfx_option: OptionButton = $VBox/Tabs/Display/Scroll/List/VfxRow/VfxOption
+@onready var glow_check: CheckButton = $VBox/Tabs/Display/Scroll/List/GlowRow/GlowCheck
+@onready var fog_check: CheckButton = $VBox/Tabs/Display/Scroll/List/FogRow/FogCheck
+@onready var brightness_slider: HSlider = $VBox/Tabs/Display/Scroll/List/BrightnessRow/BrightnessSlider
+@onready var brightness_value: Label = $VBox/Tabs/Display/Scroll/List/BrightnessRow/BrightnessValue
+@onready var contrast_slider: HSlider = $VBox/Tabs/Display/Scroll/List/ContrastRow/ContrastSlider
+@onready var contrast_value: Label = $VBox/Tabs/Display/Scroll/List/ContrastRow/ContrastValue
 
 # --- Audio Tab ---
 @onready var master_slider: HSlider = $VBox/Tabs/Audio/MasterRow/MasterSlider
 @onready var master_value: Label = $VBox/Tabs/Audio/MasterRow/MasterValue
+@onready var music_slider: HSlider = $VBox/Tabs/Audio/MusicRow/MusicSlider
+@onready var music_value: Label = $VBox/Tabs/Audio/MusicRow/MusicValue
 @onready var sfx_slider: HSlider = $VBox/Tabs/Audio/SfxRow/SfxSlider
 @onready var sfx_value: Label = $VBox/Tabs/Audio/SfxRow/SfxValue
 @onready var ui_slider: HSlider = $VBox/Tabs/Audio/UiRow/UiSlider
@@ -27,16 +33,19 @@ signal closed()
 @onready var test_audio_btn: Button = $VBox/Tabs/Audio/TestAudioButton
 
 # --- Gameplay Tab ---
-@onready var difficulty_option: OptionButton = $VBox/Tabs/Gameplay/DifficultyRow/DifficultyOption
-@onready var shake_slider: HSlider = $VBox/Tabs/Gameplay/ShakeRow/ShakeSlider
-@onready var shake_value: Label = $VBox/Tabs/Gameplay/ShakeRow/ShakeValue
-@onready var hitstop_check: CheckButton = $VBox/Tabs/Gameplay/HitstopRow/HitstopCheck
-@onready var fov_slider: HSlider = $VBox/Tabs/Gameplay/FovRow/FovSlider
-@onready var fov_value: Label = $VBox/Tabs/Gameplay/FovRow/FovValue
-@onready var lookahead_slider: HSlider = $VBox/Tabs/Gameplay/LookaheadRow/LookaheadSlider
-@onready var lookahead_value: Label = $VBox/Tabs/Gameplay/LookaheadRow/LookaheadValue
-@onready var hint_check: CheckButton = $VBox/Tabs/Gameplay/HintRow/HintCheck
-@onready var fps_counter_check: CheckButton = $VBox/Tabs/Gameplay/FpsCounterRow/FpsCounterCheck
+@onready var difficulty_option: OptionButton = $VBox/Tabs/Gameplay/Scroll/List/DifficultyRow/DifficultyOption
+@onready var parry_option: OptionButton = $VBox/Tabs/Gameplay/Scroll/List/ParryRow/ParryOption
+@onready var shake_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/ShakeRow/ShakeSlider
+@onready var shake_value: Label = $VBox/Tabs/Gameplay/Scroll/List/ShakeRow/ShakeValue
+@onready var hitstop_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/HitstopRow/HitstopCheck
+@onready var dmg_num_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/DmgNumRow/DmgNumCheck
+@onready var fov_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/FovRow/FovSlider
+@onready var fov_value: Label = $VBox/Tabs/Gameplay/Scroll/List/FovRow/FovValue
+@onready var lookahead_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/LookaheadRow/LookaheadSlider
+@onready var lookahead_value: Label = $VBox/Tabs/Gameplay/Scroll/List/LookaheadRow/LookaheadValue
+@onready var hint_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/HintRow/HintCheck
+@onready var fps_counter_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/FpsCounterRow/FpsCounterCheck
+@onready var skip_intro_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/SkipIntroRow/SkipIntroCheck
 
 # --- Controls Tab ---
 @onready var rebind_status: Label = $VBox/Tabs/Controls/RebindStatus
@@ -117,10 +126,20 @@ func _populate_dropdowns() -> void:
 	shadow_option.add_item("Low (2048)", 1)
 	shadow_option.add_item("High (4096)", 2)
 
+	vfx_option.clear()
+	vfx_option.add_item("Low (Fastest Web)", 0)
+	vfx_option.add_item("Medium", 1)
+	vfx_option.add_item("High", 2)
+
 	difficulty_option.clear()
 	difficulty_option.add_item("Story (0.65× Enemy Damage)", 0)
 	difficulty_option.add_item("Standard (1.0× Soulslike)", 1)
 	difficulty_option.add_item("Brutal (1.35× Enemy Damage)", 2)
+
+	parry_option.clear()
+	parry_option.add_item("Tight (0.16s)", 0)
+	parry_option.add_item("Standard (0.20s)", 1)
+	parry_option.add_item("Forgiving (0.28s)", 2)
 
 
 func _build_keybind_rows() -> void:
@@ -188,10 +207,22 @@ func _wire_signals() -> void:
 		SettingsManager.shadow_quality = idx
 		_commit()
 	)
+	vfx_option.item_selected.connect(func(idx: int):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.vfx_quality = idx
+		_commit()
+	)
 	glow_check.toggled.connect(func(on: bool):
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
 		SettingsManager.glow_enabled = on
+		_commit()
+	)
+	fog_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.fog_enabled = on
 		_commit()
 	)
 	brightness_slider.value_changed.connect(func(val: float):
@@ -200,12 +231,24 @@ func _wire_signals() -> void:
 		SettingsManager.brightness = val / 100.0
 		_commit()
 	)
+	contrast_slider.value_changed.connect(func(val: float):
+		_update_value_labels()
+		if _syncing: return
+		SettingsManager.contrast = val / 100.0
+		_commit()
+	)
 
 	# Audio
 	master_slider.value_changed.connect(func(val: float):
 		_update_value_labels()
 		if _syncing: return
 		SettingsManager.master_volume = val / 100.0
+		_commit()
+	)
+	music_slider.value_changed.connect(func(val: float):
+		_update_value_labels()
+		if _syncing: return
+		SettingsManager.music_volume = val / 100.0
 		_commit()
 	)
 	sfx_slider.value_changed.connect(func(val: float):
@@ -237,6 +280,12 @@ func _wire_signals() -> void:
 		SettingsManager.difficulty_idx = idx
 		_commit()
 	)
+	parry_option.item_selected.connect(func(idx: int):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.parry_window_idx = idx
+		_commit()
+	)
 	shake_slider.value_changed.connect(func(val: float):
 		_update_value_labels()
 		if _syncing: return
@@ -247,6 +296,12 @@ func _wire_signals() -> void:
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
 		SettingsManager.hitstop_enabled = on
+		_commit()
+	)
+	dmg_num_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.show_damage_numbers = on
 		_commit()
 	)
 	fov_slider.value_changed.connect(func(val: float):
@@ -271,6 +326,12 @@ func _wire_signals() -> void:
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
 		SettingsManager.show_fps_counter = on
+		_commit()
+	)
+	skip_intro_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.skip_intro_slides = on
 		_commit()
 	)
 
@@ -309,21 +370,28 @@ func sync_from_manager() -> void:
 	fps_option.select(clampi(SettingsManager.fps_limit_idx, 0, SettingsManager.FPS_LIMITS.size() - 1))
 	msaa_option.select(clampi(SettingsManager.msaa_level, 0, 2))
 	shadow_option.select(clampi(SettingsManager.shadow_quality, 0, 2))
+	vfx_option.select(clampi(SettingsManager.vfx_quality, 0, 2))
 	glow_check.button_pressed = SettingsManager.glow_enabled
+	fog_check.button_pressed = SettingsManager.fog_enabled
 	brightness_slider.value = SettingsManager.brightness * 100.0
+	contrast_slider.value = SettingsManager.contrast * 100.0
 
 	master_slider.value = SettingsManager.master_volume * 100.0
+	music_slider.value = SettingsManager.music_volume * 100.0
 	sfx_slider.value = SettingsManager.sfx_volume * 100.0
 	ui_slider.value = SettingsManager.ui_volume * 100.0
 	mute_unfocused_check.button_pressed = SettingsManager.mute_unfocused
 
 	difficulty_option.select(clampi(SettingsManager.difficulty_idx, 0, 2))
+	parry_option.select(clampi(SettingsManager.parry_window_idx, 0, 2))
 	shake_slider.value = SettingsManager.screen_shake_scale * 100.0
 	hitstop_check.button_pressed = SettingsManager.hitstop_enabled
+	dmg_num_check.button_pressed = SettingsManager.show_damage_numbers
 	fov_slider.value = SettingsManager.camera_fov
 	lookahead_slider.value = SettingsManager.camera_lookahead_scale * 100.0
 	hint_check.button_pressed = SettingsManager.show_controls_hint
 	fps_counter_check.button_pressed = SettingsManager.show_fps_counter
+	skip_intro_check.button_pressed = SettingsManager.skip_intro_slides
 
 	_update_value_labels()
 	_refresh_keybind_labels()
@@ -332,7 +400,9 @@ func sync_from_manager() -> void:
 
 func _update_value_labels() -> void:
 	brightness_value.text = "%d%%" % int(round(brightness_slider.value))
+	contrast_value.text = "%d%%" % int(round(contrast_slider.value))
 	master_value.text = "%d%%" % int(round(master_slider.value))
+	music_value.text = "%d%%" % int(round(music_slider.value))
 	sfx_value.text = "%d%%" % int(round(sfx_slider.value))
 	ui_value.text = "%d%%" % int(round(ui_slider.value))
 	shake_value.text = "%d%%" % int(round(shake_slider.value))

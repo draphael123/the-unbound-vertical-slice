@@ -154,7 +154,7 @@ func _process_locomotion(delta: float) -> void:
 	# Block & Timed Parry
 	if Input.is_action_just_pressed("block"):
 		is_blocking = true
-		_parry_timer = parry_window
+		_parry_timer = SettingsManager.get_parry_window()
 		model_rig.play_anim("Parry", 1.0, true)
 		model_rig.flash_hit(Color(0.95, 0.85, 0.45), 0.08)
 	elif Input.is_action_pressed("block"):
@@ -288,10 +288,12 @@ func _process_attack(delta: float) -> void:
 				_state_timer = 0.16
 				model_rig.play_anim("AttackHeavy", 1.0, true)
 				SoundManager.play("sword_heavy", -2.5)
+				VFXManager.spawn_slash_arc(global_position, facing, true, Color(1.0, 0.68, 0.30))
 			else:
 				_state_timer = 0.12
 				model_rig.play_anim("AttackLight1" if _combo_step == 1 else "AttackLight2", 1.0, true)
 				SoundManager.play("sword_swing", -3.0)
+				VFXManager.spawn_slash_arc(global_position, facing, false, Color(0.88, 0.92, 1.0))
 		"active":
 			_attack_stage = "recovery"
 			weapon_hitbox.set_active(false)
@@ -319,9 +321,12 @@ func _process_heal(delta: float) -> void:
 	if not _heal_applied and _state_timer <= 0.25:
 		_heal_applied = true
 		if GameState.consume_flask():
-			health.heal(health.max_hp * 0.55)
+			var amount := health.max_hp * 0.55
+			health.heal(amount)
 			model_rig.flash_hit(Color(0.95, 0.72, 0.25), 0.16)
 			SoundManager.play("heal_flask", -2.0, 1.0, 0.03)
+			VFXManager.spawn_heal_swirl(global_position)
+			VFXManager.spawn_damage_number(global_position, "+%d HP" % int(round(amount)), Color(0.45, 0.96, 0.52), false)
 	if _state_timer <= 0.0:
 		state = State.LOCOMOTION
 
@@ -347,6 +352,8 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		_parry_timer = 0.0
 		model_rig.flash_hit(Color(1.0, 0.92, 0.45), 0.18)
 		SoundManager.play("parry_clang", 0.0, 1.0, 0.03)
+		VFXManager.spawn_parry_ring(global_position + Vector3(float(facing) * 0.55, 1.05, 0.0))
+		VFXManager.spawn_damage_number(global_position, "PARRY!", Color(1.0, 0.90, 0.36), true)
 		GameState.trigger_hitstop(0.095, 0.05)
 		GameState.request_camera_shake(0.35, 0.22)
 		parry_succeeded.emit()
@@ -365,6 +372,8 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 			velocity.x = hit_dir * hitbox.knockback_force * 0.65
 			model_rig.flash_hit(Color(0.55, 0.78, 1.0), 0.10)
 			SoundManager.play("block_clang", -2.0)
+			VFXManager.spawn_hit_burst(global_position + Vector3(float(facing) * 0.45, 1.0, 0.0), Color(0.55, 0.82, 1.0), 10, 5.0)
+			VFXManager.spawn_damage_number(global_position, "BLOCKED", Color(0.65, 0.85, 1.0), false)
 			GameState.request_camera_shake(0.14, 0.10)
 			return
 		else:
@@ -384,6 +393,8 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		model_rig.play_anim("Hurt", 1.0, true)
 		model_rig.flash_hit(Color(1.0, 0.22, 0.18), 0.14)
 		SoundManager.play("player_hurt", -1.5, GameState.get_voice_pitch())
+		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.0, 0.0), Color(0.95, 0.22, 0.18), 14, 5.5)
+		VFXManager.spawn_damage_number(global_position, "-%d" % int(round(incoming_dmg)), Color(1.0, 0.34, 0.30), false)
 		GameState.request_camera_shake(0.24, 0.16)
 
 

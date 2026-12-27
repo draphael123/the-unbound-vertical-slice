@@ -1,7 +1,9 @@
-"""Generates the rigged, animated Unbound Garrison Knight (hero.blend + assets/models/hero.glb).
-Height: 1.80m, feet at Z=0, facing +X (Right in Godot 2.5D).
-Uses exact Character Creator material names (Mat_DarkArmor, Mat_CrimsonCloak, Mat_Skin, Mat_Hair, Mat_EyeVisor)
-so color swatches in the Godot Character Creator recolor this Blender model live!
+"""Generates the polished, rigged, animated Unbound Garrison Knight (hero.blend + assets/models/hero.glb).
+Features:
+- 5 separate swappable headgear/hair child meshes (HeadStyle_0..HeadStyle_4) bound to the Head bone
+  so the Godot Character Creator swaps 3D silhouettes live on the real Blender model!
+- Layered gothic plate armor, knee cops, studded kite shield, fuller broadsword, and split war-cloak.
+- 14 isolated 30 FPS NLA/Action combat & locomotion animations.
 """
 
 import os
@@ -16,23 +18,21 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 def build_hero():
     gl.clear_scene()
 
-    # Exact material names recognized by ModelRig._tint_blender_hero_materials()
-    armor_mat = gl.make_mat("Mat_DarkArmor", (0.24, 0.27, 0.34, 1.0), metallic=0.65, roughness=0.40)
+    armor_mat = gl.make_mat("Mat_DarkArmor", (0.24, 0.27, 0.34, 1.0), metallic=0.68, roughness=0.36)
     cloak_mat = gl.make_mat("Mat_CrimsonCloak", (0.38, 0.11, 0.13, 1.0), metallic=0.0, roughness=0.92)
     skin_mat = gl.make_mat("Mat_Skin", (0.64, 0.66, 0.69, 1.0), metallic=0.0, roughness=0.78)
     hair_mat = gl.make_mat("Mat_Hair", (0.12, 0.12, 0.14, 1.0), metallic=0.05, roughness=0.84)
-    steel_mat = gl.make_mat("Mat_TarnishedSteel", (0.76, 0.79, 0.85, 1.0), metallic=0.88, roughness=0.24)
+    steel_mat = gl.make_mat("Mat_TarnishedSteel", (0.78, 0.81, 0.87, 1.0), metallic=0.90, roughness=0.22)
     leather_mat = gl.make_mat("Mat_WeatheredLeather", (0.20, 0.14, 0.10, 1.0), metallic=0.0, roughness=0.86)
     visor_mat = gl.make_mat(
         "Mat_EyeVisor",
         (0.95, 0.78, 0.40, 1.0),
         metallic=0.0,
-        roughness=0.2,
+        roughness=0.18,
         emission=(0.95, 0.78, 0.40, 1.0),
-        emission_strength=2.6,
+        emission_strength=2.8,
     )
 
-    # 13-bone clean humanoid rig (facing +X, right side = -Y camera-facing, left side = +Y far-side)
     bone_defs = [
         ("Root", None, (0.0, 0.0, 0.0), (0.0, 0.0, 0.28)),
         ("Pelvis", "Root", (0.0, 0.0, 0.88), (0.0, 0.0, 1.04)),
@@ -50,245 +50,202 @@ def build_hero():
     ]
     arm_obj = gl.create_armature("HeroArmature", bone_defs)
 
-    parts = []
-
-    def add_piece(bone_name: str, obj):
+    body_parts = []
+    def add_body(bone_name: str, obj):
         gl.apply_transforms([obj])
         gl.assign_vertex_group(obj, bone_name)
-        parts.append(obj)
+        body_parts.append(obj)
 
-    # Pelvis & war-belt / tassets
-    add_piece("Pelvis", gl.create_box("WaistArmor", (0.32, 0.42, 0.22), (0.0, 0.0, 0.92), mat=leather_mat, bevel=0.02))
-    add_piece("Pelvis", gl.create_box("FrontTabard", (0.06, 0.24, 0.42), (0.17, 0.0, 0.72), rot_deg=(0, -6, 0), mat=cloak_mat))
-    add_piece("Pelvis", gl.create_box("TassetR", (0.24, 0.08, 0.28), (0.0, -0.23, 0.78), rot_deg=(10, 0, 0), mat=armor_mat, bevel=0.015))
-    add_piece("Pelvis", gl.create_box("TassetL", (0.24, 0.08, 0.28), (0.0, 0.23, 0.78), rot_deg=(-10, 0, 0), mat=armor_mat, bevel=0.015))
+    # Pelvis, war-belt, buckle, split tabard, and layered tassets
+    add_body("Pelvis", gl.create_box("WaistArmor", (0.32, 0.42, 0.22), (0.0, 0.0, 0.92), mat=leather_mat, bevel=0.025))
+    add_body("Pelvis", gl.create_box("BeltBuckle", (0.06, 0.14, 0.12), (0.17, 0.0, 0.93), mat=steel_mat, bevel=0.01))
+    add_body("Pelvis", gl.create_box("FrontTabard", (0.05, 0.24, 0.46), (0.18, 0.0, 0.70), rot_deg=(0, -6, 0), mat=cloak_mat, taper_top=0.88))
+    add_body("Pelvis", gl.create_box("TassetR", (0.26, 0.08, 0.30), (0.0, -0.23, 0.78), rot_deg=(12, 0, 0), mat=armor_mat, bevel=0.02))
+    add_body("Pelvis", gl.create_box("TassetL", (0.26, 0.08, 0.30), (0.0, 0.23, 0.78), rot_deg=(-12, 0, 0), mat=armor_mat, bevel=0.02))
 
-    # Torso breastplate & gorget
-    add_piece("Spine", gl.create_box("Cuirass", (0.36, 0.48, 0.46), (0.01, 0.0, 1.24), mat=armor_mat, bevel=0.035, taper_top=1.12))
-    add_piece("Spine", gl.create_box("ChestTrim", (0.10, 0.36, 0.14), (0.17, 0.0, 1.32), mat=steel_mat, bevel=0.015))
-    add_piece("Spine", gl.create_cylinder("Neck", 0.10, 0.09, 0.14, (0.0, 0.0, 1.47), segments=8, mat=skin_mat))
+    # Layered Gothic Cuirass, gorget collar, and chest strap
+    add_body("Spine", gl.create_box("Cuirass", (0.37, 0.48, 0.46), (0.01, 0.0, 1.24), mat=armor_mat, bevel=0.04, taper_top=1.14))
+    add_body("Spine", gl.create_box("ChestRib", (0.12, 0.38, 0.16), (0.17, 0.0, 1.32), mat=steel_mat, bevel=0.02))
+    add_body("Spine", gl.create_cylinder("Gorget", 0.18, 0.15, 0.11, (0.01, 0.0, 1.45), segments=8, mat=armor_mat))
+    add_body("Spine", gl.create_cylinder("Neck", 0.10, 0.09, 0.14, (0.01, 0.0, 1.49), segments=8, mat=skin_mat))
 
-    # Tattered garrison cloak
-    add_piece("Cloak", gl.create_box("CloakUpper", (0.14, 0.50, 0.48), (-0.21, 0.0, 1.18), rot_deg=(0, 10, 0), mat=cloak_mat, bevel=0.015))
-    add_piece("Cloak", gl.create_box("CloakLower", (0.10, 0.56, 0.54), (-0.29, 0.0, 0.72), rot_deg=(0, 14, 0), mat=cloak_mat, taper_top=0.86))
+    # Split battle-tattered garrison cloak
+    add_body("Cloak", gl.create_box("CloakMantle", (0.16, 0.54, 0.34), (-0.19, 0.0, 1.30), rot_deg=(0, 8, 0), mat=cloak_mat, bevel=0.02))
+    add_body("Cloak", gl.create_box("CloakTailL", (0.09, 0.26, 0.66), (-0.28, 0.13, 0.80), rot_deg=(0, 14, -4), mat=cloak_mat, taper_top=0.84))
+    add_body("Cloak", gl.create_box("CloakTailR", (0.09, 0.26, 0.62), (-0.28, -0.13, 0.82), rot_deg=(0, 12, 4), mat=cloak_mat, taper_top=0.84))
 
-    # Gothic Sallet / Greathelm + glowing visor + battle crest plume
-    add_piece("Head", gl.create_box("HelmBase", (0.34, 0.30, 0.34), (0.02, 0.0, 1.61), mat=armor_mat, bevel=0.04, taper_top=0.88))
-    add_piece("Head", gl.create_box("HelmBrow", (0.14, 0.32, 0.09), (0.16, 0.0, 1.67), rot_deg=(0, 14, 0), mat=steel_mat, bevel=0.015))
-    add_piece("Head", gl.create_box("VisorGlow", (0.08, 0.22, 0.055), (0.18, 0.0, 1.61), mat=visor_mat))
-    add_piece("Head", gl.create_box("HelmPlume", (0.38, 0.08, 0.18), (-0.06, 0.0, 1.82), rot_deg=(0, -18, 0), mat=hair_mat, bevel=0.015, taper_top=0.65))
+    # Right Arm (Camera-side sword arm) + Gothic Flanged Broadsword
+    add_body("Arm_R", gl.create_box("PauldronR", (0.30, 0.25, 0.25), (0.0, -0.34, 1.39), rot_deg=(-14, 0, 0), mat=armor_mat, bevel=0.035, taper_top=0.86))
+    add_body("Arm_R", gl.create_box("PauldronTrimR", (0.32, 0.06, 0.06), (0.0, -0.45, 1.31), mat=steel_mat, bevel=0.01))
+    add_body("Arm_R", gl.create_cylinder("UpperArmR", 0.09, 0.10, 0.36, (0.02, -0.31, 1.18), segments=8, mat=leather_mat))
+    add_body("Arm_R", gl.create_icosphere("ElbowCouterR", 0.085, (0.02, -0.33, 1.02), subdivisions=1, mat=steel_mat))
+    add_body("Forearm_R", gl.create_box("GauntletR", (0.33, 0.15, 0.15), (0.20, -0.32, 1.01), mat=armor_mat, bevel=0.025))
+    # Sword
+    add_body("Forearm_R", gl.create_cylinder("SwordGrip", 0.035, 0.035, 0.24, (0.32, -0.32, 0.99), rot_deg=(0, 90, 0), segments=6, mat=leather_mat))
+    add_body("Forearm_R", gl.create_icosphere("SwordPommel", 0.058, (0.18, -0.32, 0.99), subdivisions=1, mat=steel_mat))
+    add_body("Forearm_R", gl.create_box("SwordGuard", (0.08, 0.10, 0.38), (0.44, -0.32, 0.99), mat=armor_mat, bevel=0.015))
+    add_body("Forearm_R", gl.create_box("SwordBlade", (1.02, 0.045, 0.115), (0.97, -0.32, 0.99), mat=steel_mat, bevel=0.012))
+    add_body("Forearm_R", gl.create_box("SwordFuller", (0.76, 0.055, 0.035), (0.86, -0.32, 0.99), mat=armor_mat))
+    add_body("Forearm_R", gl.create_cylinder("SwordTip", 0.06, 0.005, 0.24, (1.57, -0.32, 0.99), rot_deg=(0, 90, 0), segments=4, mat=steel_mat))
 
-    # Right Arm (Camera-side sword arm) + Gothic Broadsword
-    add_piece("Arm_R", gl.create_box("PauldronR", (0.28, 0.24, 0.24), (0.0, -0.33, 1.38), rot_deg=(-12, 0, 0), mat=armor_mat, bevel=0.03))
-    add_piece("Arm_R", gl.create_cylinder("UpperArmR", 0.09, 0.10, 0.36, (0.02, -0.31, 1.18), segments=8, mat=leather_mat))
-    add_piece("Forearm_R", gl.create_box("GauntletR", (0.32, 0.15, 0.15), (0.20, -0.32, 1.01), mat=armor_mat, bevel=0.02))
-    # Sword mounted in right gauntlet extending toward +X
-    add_piece("Forearm_R", gl.create_cylinder("SwordGrip", 0.035, 0.035, 0.24, (0.32, -0.32, 0.99), rot_deg=(0, 90, 0), segments=6, mat=leather_mat))
-    add_piece("Forearm_R", gl.create_icosphere("SwordPommel", 0.055, (0.19, -0.32, 0.99), subdivisions=1, mat=steel_mat))
-    add_piece("Forearm_R", gl.create_box("SwordGuard", (0.07, 0.09, 0.34), (0.44, -0.32, 0.99), mat=armor_mat, bevel=0.01))
-    add_piece("Forearm_R", gl.create_box("SwordBlade", (0.98, 0.045, 0.11), (0.95, -0.32, 0.99), mat=steel_mat, bevel=0.01))
-    add_piece("Forearm_R", gl.create_cylinder("SwordTip", 0.058, 0.005, 0.22, (1.53, -0.32, 0.99), rot_deg=(0, 90, 0), segments=4, mat=steel_mat))
+    # Left Arm (Far-side shield arm) + Layered Gothic Kite Shield
+    add_body("Arm_L", gl.create_box("PauldronL", (0.30, 0.25, 0.25), (0.0, 0.34, 1.39), rot_deg=(14, 0, 0), mat=armor_mat, bevel=0.035, taper_top=0.86))
+    add_body("Arm_L", gl.create_cylinder("UpperArmL", 0.09, 0.10, 0.36, (0.04, 0.31, 1.18), segments=8, mat=leather_mat))
+    add_body("Forearm_L", gl.create_box("GauntletL", (0.30, 0.15, 0.15), (0.21, 0.30, 1.05), mat=armor_mat, bevel=0.025))
+    add_body("Forearm_L", gl.create_box("KiteShieldRim", (0.11, 0.48, 0.78), (0.39, 0.26, 1.02), mat=steel_mat, bevel=0.03, taper_top=1.18))
+    add_body("Forearm_L", gl.create_box("KiteShieldFace", (0.12, 0.40, 0.68), (0.40, 0.26, 1.02), mat=armor_mat, bevel=0.02, taper_top=1.16))
+    add_body("Forearm_L", gl.create_box("ShieldCrossV", (0.04, 0.09, 0.50), (0.46, 0.26, 1.03), mat=cloak_mat))
+    add_body("Forearm_L", gl.create_box("ShieldCrossH", (0.04, 0.30, 0.09), (0.46, 0.26, 1.10), mat=cloak_mat))
+    add_body("Forearm_L", gl.create_icosphere("ShieldBoss", 0.075, (0.47, 0.26, 1.10), scale=(0.6, 1.0, 1.0), subdivisions=1, mat=steel_mat))
 
-    # Left Arm (Far-side shield arm) + Beveled Kite Shield
-    add_piece("Arm_L", gl.create_box("PauldronL", (0.28, 0.24, 0.24), (0.0, 0.33, 1.38), rot_deg=(12, 0, 0), mat=armor_mat, bevel=0.03))
-    add_piece("Arm_L", gl.create_cylinder("UpperArmL", 0.09, 0.10, 0.36, (0.04, 0.31, 1.18), segments=8, mat=leather_mat))
-    add_piece("Forearm_L", gl.create_box("GauntletL", (0.30, 0.15, 0.15), (0.21, 0.30, 1.05), mat=armor_mat, bevel=0.02))
-    add_piece("Forearm_L", gl.create_box("KiteShield", (0.10, 0.44, 0.74), (0.39, 0.26, 1.02), mat=armor_mat, bevel=0.025, taper_top=1.18))
-    add_piece("Forearm_L", gl.create_box("ShieldEmblem", (0.04, 0.22, 0.38), (0.45, 0.26, 1.05), mat=cloak_mat))
-    add_piece("Forearm_L", gl.create_icosphere("ShieldBoss", 0.08, (0.46, 0.26, 1.06), scale=(0.6, 1.0, 1.0), subdivisions=1, mat=steel_mat))
+    # Legs with armored knee cops & sabatons
+    for side, sy in [("R", -0.14), ("L", 0.14)]:
+        add_body(f"Thigh_{side}", gl.create_cylinder(f"ThighMesh{side}", 0.10, 0.12, 0.42, (0.0, sy, 0.66), segments=8, mat=leather_mat))
+        add_body(f"Shin_{side}", gl.create_icosphere(f"KneeCop{side}", 0.105, (0.06, sy, 0.46), scale=(1.1, 0.9, 1.0), subdivisions=1, mat=steel_mat))
+        add_body(f"Shin_{side}", gl.create_box(f"Greave{side}", (0.18, 0.17, 0.40), (0.0, sy, 0.26), mat=armor_mat, bevel=0.025, taper_top=1.12))
+        add_body(f"Shin_{side}", gl.create_box(f"Boot{side}", (0.31, 0.17, 0.11), (0.065, sy, 0.055), mat=armor_mat, bevel=0.022))
 
-    # Legs (Thighs + Armored Greaves + Sabatons standing cleanly on Z=0)
-    add_piece("Thigh_R", gl.create_cylinder("ThighMeshR", 0.10, 0.12, 0.42, (0.0, -0.14, 0.66), segments=8, mat=leather_mat))
-    add_piece("Shin_R", gl.create_box("GreaveR", (0.18, 0.17, 0.40), (0.0, -0.14, 0.26), mat=armor_mat, bevel=0.02, taper_top=1.12))
-    add_piece("Shin_R", gl.create_box("BootR", (0.30, 0.17, 0.11), (0.06, -0.14, 0.055), mat=armor_mat, bevel=0.02))
+    body_mesh = gl.join_objects(body_parts, "HeroKnightBody")
+    gl.bind_mesh_to_armature(body_mesh, arm_obj)
 
-    add_piece("Thigh_L", gl.create_cylinder("ThighMeshL", 0.10, 0.12, 0.42, (0.0, 0.14, 0.66), segments=8, mat=leather_mat))
-    add_piece("Shin_L", gl.create_box("GreaveL", (0.18, 0.17, 0.40), (0.0, 0.14, 0.26), mat=armor_mat, bevel=0.02, taper_top=1.12))
-    add_piece("Shin_L", gl.create_box("BootL", (0.30, 0.17, 0.11), (0.06, 0.14, 0.055), mat=armor_mat, bevel=0.02))
+    # --- 5 Swappable Headgear / Hair Meshes (bound cleanly to Head bone!) ---
+    def build_head_mesh(mesh_name: str, part_list):
+        for o in part_list:
+            gl.apply_transforms([o])
+            gl.assign_vertex_group(o, "Head")
+        m = gl.join_objects(part_list, mesh_name)
+        gl.bind_mesh_to_armature(m, arm_obj)
+        return m
 
-    hero_mesh = gl.join_objects(parts, "HeroKnight")
-    gl.bind_mesh_to_armature(hero_mesh, arm_obj)
+    head_meshes = []
 
-    # --- 14 Combat & Movement NLA Animations (30 FPS) ---
-    # Local X rotation pitches in the 2.5D XZ plane:
-    #   Upward bones (Pelvis/Spine/Head): +X tilts forward (+X)
-    #   Downward bones (Arms/Legs/Cloak): -X swings forward (+X), +X swings backward (-X)
-    #   Forward bones (Forearms): +X pitches down, -X pitches up!
+    # Style 0: Knight Sallet Helm
+    head_meshes.append(build_head_mesh("HeadStyle_0_KnightHelm", [
+        gl.create_box("H0_Base", (0.34, 0.30, 0.34), (0.02, 0.0, 1.61), mat=armor_mat, bevel=0.045, taper_top=0.86),
+        gl.create_box("H0_Brow", (0.15, 0.32, 0.09), (0.16, 0.0, 1.67), rot_deg=(0, 14, 0), mat=steel_mat, bevel=0.015),
+        gl.create_box("H0_Ridge", (0.30, 0.06, 0.08), (0.01, 0.0, 1.79), mat=steel_mat, bevel=0.01),
+        gl.create_box("H0_Visor", (0.08, 0.22, 0.055), (0.18, 0.0, 1.61), mat=visor_mat),
+    ]))
 
-    # 1. Idle (looping breathing combat stance)
+    # Style 1: Crested Plume Helm
+    head_meshes.append(build_head_mesh("HeadStyle_1_CrestedPlume", [
+        gl.create_box("H1_Base", (0.34, 0.30, 0.34), (0.02, 0.0, 1.61), mat=armor_mat, bevel=0.045, taper_top=0.86),
+        gl.create_box("H1_Brow", (0.15, 0.32, 0.09), (0.16, 0.0, 1.67), rot_deg=(0, 14, 0), mat=steel_mat, bevel=0.015),
+        gl.create_box("H1_Visor", (0.08, 0.22, 0.055), (0.18, 0.0, 1.61), mat=visor_mat),
+        gl.create_box("H1_PlumeTop", (0.36, 0.08, 0.16), (0.0, 0.0, 1.84), rot_deg=(0, -12, 0), mat=hair_mat, bevel=0.02, taper_top=0.65),
+        gl.create_box("H1_PlumeTail", (0.26, 0.08, 0.34), (-0.22, 0.0, 1.72), rot_deg=(0, 26, 0), mat=hair_mat, bevel=0.02, taper_top=0.6),
+    ]))
+
+    # Style 2: Hooded Cowl
+    head_meshes.append(build_head_mesh("HeadStyle_2_HoodedCowl", [
+        gl.create_icosphere("H2_Face", 0.17, (0.05, 0.0, 1.60), scale=(1.0, 0.92, 1.08), subdivisions=2, mat=skin_mat),
+        gl.create_box("H2_Cowl", (0.40, 0.38, 0.42), (-0.01, 0.0, 1.63), rot_deg=(0, 8, 0), mat=cloak_mat, bevel=0.05, taper_top=0.82),
+        gl.create_box("H2_CowlTip", (0.24, 0.22, 0.22), (-0.24, 0.0, 1.72), rot_deg=(0, 32, 0), mat=cloak_mat, taper_top=0.3),
+        gl.create_box("H2_Eyes", (0.07, 0.18, 0.048), (0.20, 0.0, 1.62), mat=visor_mat),
+    ]))
+
+    # Style 3: Bare Head + Long Flowing Hair
+    head_meshes.append(build_head_mesh("HeadStyle_3_LongFlowing", [
+        gl.create_icosphere("H3_Head", 0.185, (0.04, 0.0, 1.61), scale=(1.02, 0.90, 1.12), subdivisions=2, mat=skin_mat),
+        gl.create_box("H3_Eyes", (0.07, 0.18, 0.048), (0.21, 0.0, 1.63), mat=visor_mat),
+        gl.create_box("H3_Crown", (0.34, 0.34, 0.16), (0.01, 0.0, 1.77), mat=hair_mat, bevel=0.03),
+        gl.create_box("H3_BackHair", (0.22, 0.34, 0.56), (-0.15, 0.0, 1.48), rot_deg=(0, 14, 0), mat=hair_mat, bevel=0.025, taper_top=0.85),
+    ]))
+
+    # Style 4: Bare Head + Short Crop + Scarred Brow
+    head_meshes.append(build_head_mesh("HeadStyle_4_ShortCrop", [
+        gl.create_icosphere("H4_Head", 0.185, (0.04, 0.0, 1.61), scale=(1.02, 0.90, 1.12), subdivisions=2, mat=skin_mat),
+        gl.create_box("H4_Eyes", (0.07, 0.18, 0.048), (0.21, 0.0, 1.63), mat=visor_mat),
+        gl.create_box("H4_Crop", (0.35, 0.34, 0.16), (0.01, 0.0, 1.76), mat=hair_mat, bevel=0.03),
+        gl.create_box("H4_Sides", (0.22, 0.36, 0.14), (-0.06, 0.0, 1.66), mat=hair_mat, bevel=0.02),
+    ]))
+
+    # --- 14 Isolated 30 FPS Animations ---
     gl.add_action_nla(arm_obj, "Idle", {
-        1: {
-            "Pelvis": {"loc": (0.0, 0.0, 0.0)},
-            "Spine": {"rot": (4, 0, 0)},
-            "Arm_R": {"rot": (-12, 0, 0)},
-            "Forearm_R": {"rot": (18, 0, 0)},
-            "Arm_L": {"rot": (-18, 0, 0)},
-            "Cloak": {"rot": (6, 0, 0)},
-        },
-        20: {
-            "Pelvis": {"loc": (0.0, -0.025, 0.0)},
-            "Spine": {"rot": (7, 0, 0)},
-            "Arm_R": {"rot": (-8, 0, 0)},
-            "Forearm_R": {"rot": (22, 0, 0)},
-            "Arm_L": {"rot": (-22, 0, 0)},
-            "Cloak": {"rot": (12, 0, 0)},
-        },
-        40: {
-            "Pelvis": {"loc": (0.0, 0.0, 0.0)},
-            "Spine": {"rot": (4, 0, 0)},
-            "Arm_R": {"rot": (-12, 0, 0)},
-            "Forearm_R": {"rot": (18, 0, 0)},
-            "Arm_L": {"rot": (-18, 0, 0)},
-            "Cloak": {"rot": (6, 0, 0)},
-        },
+        1: {"Pelvis": {"loc": (0, 0, 0)}, "Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (-12, 0, 0)}, "Forearm_R": {"rot": (18, 0, 0)}, "Arm_L": {"rot": (-18, 0, 0)}, "Cloak": {"rot": (6, 0, 0)}},
+        20: {"Pelvis": {"loc": (0, -0.025, 0)}, "Spine": {"rot": (7, 0, 0)}, "Arm_R": {"rot": (-8, 0, 0)}, "Forearm_R": {"rot": (22, 0, 0)}, "Arm_L": {"rot": (-22, 0, 0)}, "Cloak": {"rot": (12, 0, 0)}},
+        40: {"Pelvis": {"loc": (0, 0, 0)}, "Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (-12, 0, 0)}, "Forearm_R": {"rot": (18, 0, 0)}, "Arm_L": {"rot": (-18, 0, 0)}, "Cloak": {"rot": (6, 0, 0)}},
     }, 40)
 
-    # 2. Run (looping brisk stride)
     gl.add_action_nla(arm_obj, "Run", {
-        1: {
-            "Pelvis": {"loc": (0.0, 0.04, 0.0)},
-            "Spine": {"rot": (14, 0, 0)},
-            "Thigh_R": {"rot": (-42, 0, 0)}, "Shin_R": {"rot": (22, 0, 0)},
-            "Thigh_L": {"rot": (36, 0, 0)}, "Shin_L": {"rot": (40, 0, 0)},
-            "Arm_R": {"rot": (28, 0, 0)}, "Forearm_R": {"rot": (20, 0, 0)},
-            "Arm_L": {"rot": (-32, 0, 0)},
-            "Cloak": {"rot": (34, 0, 0)},
-        },
-        7: {
-            "Pelvis": {"loc": (0.0, -0.03, 0.0)},
-            "Spine": {"rot": (11, 0, 0)},
-            "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (10, 0, 0)},
-            "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (55, 0, 0)},
-            "Arm_R": {"rot": (5, 0, 0)}, "Forearm_R": {"rot": (24, 0, 0)},
-            "Arm_L": {"rot": (-14, 0, 0)},
-            "Cloak": {"rot": (24, 0, 0)},
-        },
-        13: {
-            "Pelvis": {"loc": (0.0, 0.04, 0.0)},
-            "Spine": {"rot": (14, 0, 0)},
-            "Thigh_R": {"rot": (36, 0, 0)}, "Shin_R": {"rot": (40, 0, 0)},
-            "Thigh_L": {"rot": (-42, 0, 0)}, "Shin_L": {"rot": (22, 0, 0)},
-            "Arm_R": {"rot": (-22, 0, 0)}, "Forearm_R": {"rot": (16, 0, 0)},
-            "Arm_L": {"rot": (14, 0, 0)},
-            "Cloak": {"rot": (38, 0, 0)},
-        },
-        19: {
-            "Pelvis": {"loc": (0.0, -0.03, 0.0)},
-            "Spine": {"rot": (11, 0, 0)},
-            "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (55, 0, 0)},
-            "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (10, 0, 0)},
-            "Arm_R": {"rot": (8, 0, 0)}, "Forearm_R": {"rot": (22, 0, 0)},
-            "Arm_L": {"rot": (-12, 0, 0)},
-            "Cloak": {"rot": (26, 0, 0)},
-        },
-        24: {
-            "Pelvis": {"loc": (0.0, 0.04, 0.0)},
-            "Spine": {"rot": (14, 0, 0)},
-            "Thigh_R": {"rot": (-42, 0, 0)}, "Shin_R": {"rot": (22, 0, 0)},
-            "Thigh_L": {"rot": (36, 0, 0)}, "Shin_L": {"rot": (40, 0, 0)},
-            "Arm_R": {"rot": (28, 0, 0)}, "Forearm_R": {"rot": (20, 0, 0)},
-            "Arm_L": {"rot": (-32, 0, 0)},
-            "Cloak": {"rot": (34, 0, 0)},
-        },
+        1: {"Pelvis": {"loc": (0, 0.04, 0)}, "Spine": {"rot": (14, 0, 0)}, "Thigh_R": {"rot": (-42, 0, 0)}, "Shin_R": {"rot": (22, 0, 0)}, "Thigh_L": {"rot": (36, 0, 0)}, "Shin_L": {"rot": (40, 0, 0)}, "Arm_R": {"rot": (28, 0, 0)}, "Forearm_R": {"rot": (20, 0, 0)}, "Arm_L": {"rot": (-32, 0, 0)}, "Cloak": {"rot": (34, 0, 0)}},
+        7: {"Pelvis": {"loc": (0, -0.03, 0)}, "Spine": {"rot": (11, 0, 0)}, "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (10, 0, 0)}, "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (55, 0, 0)}, "Arm_R": {"rot": (5, 0, 0)}, "Forearm_R": {"rot": (24, 0, 0)}, "Arm_L": {"rot": (-14, 0, 0)}, "Cloak": {"rot": (24, 0, 0)}},
+        13: {"Pelvis": {"loc": (0, 0.04, 0)}, "Spine": {"rot": (14, 0, 0)}, "Thigh_R": {"rot": (36, 0, 0)}, "Shin_R": {"rot": (40, 0, 0)}, "Thigh_L": {"rot": (-42, 0, 0)}, "Shin_L": {"rot": (22, 0, 0)}, "Arm_R": {"rot": (-22, 0, 0)}, "Forearm_R": {"rot": (16, 0, 0)}, "Arm_L": {"rot": (14, 0, 0)}, "Cloak": {"rot": (38, 0, 0)}},
+        19: {"Pelvis": {"loc": (0, -0.03, 0)}, "Spine": {"rot": (11, 0, 0)}, "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (55, 0, 0)}, "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (10, 0, 0)}, "Arm_R": {"rot": (8, 0, 0)}, "Forearm_R": {"rot": (22, 0, 0)}, "Arm_L": {"rot": (-12, 0, 0)}, "Cloak": {"rot": (26, 0, 0)}},
+        24: {"Pelvis": {"loc": (0, 0.04, 0)}, "Spine": {"rot": (14, 0, 0)}, "Thigh_R": {"rot": (-42, 0, 0)}, "Shin_R": {"rot": (22, 0, 0)}, "Thigh_L": {"rot": (36, 0, 0)}, "Shin_L": {"rot": (40, 0, 0)}, "Arm_R": {"rot": (28, 0, 0)}, "Forearm_R": {"rot": (20, 0, 0)}, "Arm_L": {"rot": (-32, 0, 0)}, "Cloak": {"rot": (34, 0, 0)}},
     }, 24)
 
-    # 3. Jump
     gl.add_action_nla(arm_obj, "Jump", {
-        1: {
-            "Spine": {"rot": (10, 0, 0)},
-            "Thigh_R": {"rot": (-48, 0, 0)}, "Shin_R": {"rot": (65, 0, 0)},
-            "Thigh_L": {"rot": (-24, 0, 0)}, "Shin_L": {"rot": (45, 0, 0)},
-            "Arm_R": {"rot": (-35, 0, 0)}, "Forearm_R": {"rot": (-22, 0, 0)},
-            "Arm_L": {"rot": (-40, 0, 0)},
-            "Cloak": {"rot": (48, 0, 0)},
-        },
-        14: {
-            "Spine": {"rot": (14, 0, 0)},
-            "Thigh_R": {"rot": (-36, 0, 0)}, "Shin_R": {"rot": (52, 0, 0)},
-            "Thigh_L": {"rot": (-18, 0, 0)}, "Shin_L": {"rot": (36, 0, 0)},
-            "Arm_R": {"rot": (-25, 0, 0)}, "Forearm_R": {"rot": (-12, 0, 0)},
-            "Arm_L": {"rot": (-32, 0, 0)},
-            "Cloak": {"rot": (56, 0, 0)},
-        },
+        1: {"Spine": {"rot": (10, 0, 0)}, "Thigh_R": {"rot": (-48, 0, 0)}, "Shin_R": {"rot": (65, 0, 0)}, "Thigh_L": {"rot": (-24, 0, 0)}, "Shin_L": {"rot": (45, 0, 0)}, "Arm_R": {"rot": (-35, 0, 0)}, "Forearm_R": {"rot": (-22, 0, 0)}, "Arm_L": {"rot": (-40, 0, 0)}, "Cloak": {"rot": (48, 0, 0)}},
+        14: {"Spine": {"rot": (14, 0, 0)}, "Thigh_R": {"rot": (-36, 0, 0)}, "Shin_R": {"rot": (52, 0, 0)}, "Thigh_L": {"rot": (-18, 0, 0)}, "Shin_L": {"rot": (36, 0, 0)}, "Arm_R": {"rot": (-25, 0, 0)}, "Forearm_R": {"rot": (-12, 0, 0)}, "Arm_L": {"rot": (-32, 0, 0)}, "Cloak": {"rot": (56, 0, 0)}},
     }, 14)
 
-    # 4. Roll (full 360-degree forward combat tuck roll)
     gl.add_action_nla(arm_obj, "Roll", {
-        1: {"Pelvis": {"rot": (0, 0, 0), "loc": (0.0, -0.25, 0.0)}, "Spine": {"rot": (42, 0, 0)}, "Thigh_R": {"rot": (-70, 0, 0)}, "Shin_R": {"rot": (95, 0, 0)}, "Thigh_L": {"rot": (-70, 0, 0)}, "Shin_L": {"rot": (95, 0, 0)}},
-        5: {"Pelvis": {"rot": (120, 0, 0), "loc": (0.0, -0.40, 0.0)}, "Spine": {"rot": (48, 0, 0)}, "Thigh_R": {"rot": (-80, 0, 0)}, "Shin_R": {"rot": (105, 0, 0)}, "Thigh_L": {"rot": (-80, 0, 0)}, "Shin_L": {"rot": (105, 0, 0)}},
-        9: {"Pelvis": {"rot": (240, 0, 0), "loc": (0.0, -0.35, 0.0)}, "Spine": {"rot": (45, 0, 0)}, "Thigh_R": {"rot": (-75, 0, 0)}, "Shin_R": {"rot": (95, 0, 0)}, "Thigh_L": {"rot": (-75, 0, 0)}, "Shin_L": {"rot": (95, 0, 0)}},
-        13: {"Pelvis": {"rot": (360, 0, 0), "loc": (0.0, 0.0, 0.0)}, "Spine": {"rot": (8, 0, 0)}, "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (0, 0, 0)}, "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (0, 0, 0)}},
+        1: {"Pelvis": {"rot": (0, 0, 0), "loc": (0, -0.25, 0)}, "Spine": {"rot": (42, 0, 0)}, "Thigh_R": {"rot": (-70, 0, 0)}, "Shin_R": {"rot": (95, 0, 0)}, "Thigh_L": {"rot": (-70, 0, 0)}, "Shin_L": {"rot": (95, 0, 0)}},
+        5: {"Pelvis": {"rot": (120, 0, 0), "loc": (0, -0.40, 0)}, "Spine": {"rot": (48, 0, 0)}, "Thigh_R": {"rot": (-80, 0, 0)}, "Shin_R": {"rot": (105, 0, 0)}, "Thigh_L": {"rot": (-80, 0, 0)}, "Shin_L": {"rot": (105, 0, 0)}},
+        9: {"Pelvis": {"rot": (240, 0, 0), "loc": (0, -0.35, 0)}, "Spine": {"rot": (45, 0, 0)}, "Thigh_R": {"rot": (-75, 0, 0)}, "Shin_R": {"rot": (95, 0, 0)}, "Thigh_L": {"rot": (-75, 0, 0)}, "Shin_L": {"rot": (95, 0, 0)}},
+        13: {"Pelvis": {"rot": (360, 0, 0), "loc": (0, 0, 0)}, "Spine": {"rot": (8, 0, 0)}, "Thigh_R": {"rot": (0, 0, 0)}, "Shin_R": {"rot": (0, 0, 0)}, "Thigh_L": {"rot": (0, 0, 0)}, "Shin_L": {"rot": (0, 0, 0)}},
     }, 13)
 
-    # 5. Windup (raised sword coil)
     gl.add_action_nla(arm_obj, "Windup", {
         1: {"Spine": {"rot": (-12, 0, 0)}, "Arm_R": {"rot": (-135, 0, 0)}, "Forearm_R": {"rot": (-35, 0, 0)}, "Arm_L": {"rot": (-18, 0, 0)}, "Cloak": {"rot": (15, 0, 0)}},
         10: {"Spine": {"rot": (-18, 0, 0)}, "Arm_R": {"rot": (-155, 0, 0)}, "Forearm_R": {"rot": (-45, 0, 0)}, "Arm_L": {"rot": (-12, 0, 0)}, "Cloak": {"rot": (22, 0, 0)}},
     }, 10)
 
-    # 6. AttackLight1 (snappy downward diagonal slash)
     gl.add_action_nla(arm_obj, "AttackLight1", {
         1: {"Spine": {"rot": (-14, 0, 0)}, "Arm_R": {"rot": (-140, 0, 0)}, "Forearm_R": {"rot": (-35, 0, 0)}, "Cloak": {"rot": (20, 0, 0)}},
         5: {"Spine": {"rot": (22, 0, 0)}, "Arm_R": {"rot": (-25, 0, 0)}, "Forearm_R": {"rot": (45, 0, 0)}, "Thigh_R": {"rot": (-24, 0, 0)}, "Cloak": {"rot": (36, 0, 0)}},
         12: {"Spine": {"rot": (14, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Forearm_R": {"rot": (52, 0, 0)}, "Thigh_R": {"rot": (-16, 0, 0)}, "Cloak": {"rot": (22, 0, 0)}},
     }, 12)
 
-    # 7. AttackLight2 (rising follow-up slash)
     gl.add_action_nla(arm_obj, "AttackLight2", {
         1: {"Spine": {"rot": (18, 0, 0)}, "Arm_R": {"rot": (10, 0, 0)}, "Forearm_R": {"rot": (55, 0, 0)}, "Cloak": {"rot": (24, 0, 0)}},
         5: {"Spine": {"rot": (-8, 0, 0)}, "Arm_R": {"rot": (-118, 0, 0)}, "Forearm_R": {"rot": (-45, 0, 0)}, "Thigh_L": {"rot": (-22, 0, 0)}, "Cloak": {"rot": (34, 0, 0)}},
         12: {"Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (-95, 0, 0)}, "Forearm_R": {"rot": (-25, 0, 0)}, "Cloak": {"rot": (16, 0, 0)}},
     }, 12)
 
-    # 8. AttackHeavy (crushing high-overhead cleave)
     gl.add_action_nla(arm_obj, "AttackHeavy", {
         1: {"Spine": {"rot": (-22, 0, 0)}, "Arm_R": {"rot": (-168, 0, 0)}, "Forearm_R": {"rot": (-48, 0, 0)}, "Arm_L": {"rot": (-45, 0, 0)}, "Cloak": {"rot": (28, 0, 0)}},
-        6: {"Pelvis": {"loc": (0.0, -0.08, 0.0)}, "Spine": {"rot": (34, 0, 0)}, "Arm_R": {"rot": (-12, 0, 0)}, "Forearm_R": {"rot": (65, 0, 0)}, "Thigh_R": {"rot": (-34, 0, 0)}, "Shin_R": {"rot": (32, 0, 0)}, "Cloak": {"rot": (48, 0, 0)}},
-        16: {"Pelvis": {"loc": (0.0, -0.06, 0.0)}, "Spine": {"rot": (26, 0, 0)}, "Arm_R": {"rot": (-5, 0, 0)}, "Forearm_R": {"rot": (60, 0, 0)}, "Thigh_R": {"rot": (-24, 0, 0)}, "Cloak": {"rot": (26, 0, 0)}},
+        6: {"Pelvis": {"loc": (0, -0.08, 0)}, "Spine": {"rot": (34, 0, 0)}, "Arm_R": {"rot": (-12, 0, 0)}, "Forearm_R": {"rot": (65, 0, 0)}, "Thigh_R": {"rot": (-34, 0, 0)}, "Shin_R": {"rot": (32, 0, 0)}, "Cloak": {"rot": (48, 0, 0)}},
+        16: {"Pelvis": {"loc": (0, -0.06, 0)}, "Spine": {"rot": (26, 0, 0)}, "Arm_R": {"rot": (-5, 0, 0)}, "Forearm_R": {"rot": (60, 0, 0)}, "Thigh_R": {"rot": (-24, 0, 0)}, "Cloak": {"rot": (26, 0, 0)}},
     }, 16)
 
-    # 9. Block (shield squarely raised in guard)
     gl.add_action_nla(arm_obj, "Block", {
-        1: {"Pelvis": {"loc": (0.0, -0.06, 0.0)}, "Spine": {"rot": (10, 0, 0)}, "Arm_L": {"rot": (-62, 0, 0)}, "Forearm_L": {"rot": (-18, 0, 0)}, "Arm_R": {"rot": (12, 0, 0)}, "Forearm_R": {"rot": (-32, 0, 0)}},
-        12: {"Pelvis": {"loc": (0.0, -0.06, 0.0)}, "Spine": {"rot": (10, 0, 0)}, "Arm_L": {"rot": (-62, 0, 0)}, "Forearm_L": {"rot": (-18, 0, 0)}, "Arm_R": {"rot": (12, 0, 0)}, "Forearm_R": {"rot": (-32, 0, 0)}},
+        1: {"Pelvis": {"loc": (0, -0.06, 0)}, "Spine": {"rot": (10, 0, 0)}, "Arm_L": {"rot": (-62, 0, 0)}, "Forearm_L": {"rot": (-18, 0, 0)}, "Arm_R": {"rot": (12, 0, 0)}, "Forearm_R": {"rot": (-32, 0, 0)}},
+        12: {"Pelvis": {"loc": (0, -0.06, 0)}, "Spine": {"rot": (10, 0, 0)}, "Arm_L": {"rot": (-62, 0, 0)}, "Forearm_L": {"rot": (-18, 0, 0)}, "Arm_R": {"rot": (12, 0, 0)}, "Forearm_R": {"rot": (-32, 0, 0)}},
     }, 12)
 
-    # 10. Parry (explosive shield deflection snap)
     gl.add_action_nla(arm_obj, "Parry", {
         1: {"Spine": {"rot": (14, 0, 0)}, "Arm_L": {"rot": (-55, 0, 0)}, "Forearm_L": {"rot": (-10, 0, 0)}},
         4: {"Spine": {"rot": (-10, 0, 0)}, "Arm_L": {"rot": (-115, 0, 0)}, "Forearm_L": {"rot": (-42, 0, 0)}, "Arm_R": {"rot": (24, 0, 0)}},
         11: {"Spine": {"rot": (6, 0, 0)}, "Arm_L": {"rot": (-68, 0, 0)}, "Forearm_L": {"rot": (-18, 0, 0)}},
     }, 11)
 
-    # 11. Heal (drinking flask)
     gl.add_action_nla(arm_obj, "Heal", {
-        1: {"Pelvis": {"loc": (0.0, -0.06, 0.0)}, "Head": {"rot": (-16, 0, 0)}, "Arm_L": {"rot": (-95, 0, 0)}, "Forearm_L": {"rot": (-45, 0, 0)}},
-        10: {"Pelvis": {"loc": (0.0, -0.08, 0.0)}, "Head": {"rot": (-24, 0, 0)}, "Arm_L": {"rot": (-105, 0, 0)}, "Forearm_L": {"rot": (-55, 0, 0)}},
-        18: {"Pelvis": {"loc": (0.0, 0.0, 0.0)}, "Head": {"rot": (0, 0, 0)}, "Arm_L": {"rot": (-20, 0, 0)}, "Forearm_L": {"rot": (0, 0, 0)}},
+        1: {"Pelvis": {"loc": (0, -0.06, 0)}, "Head": {"rot": (-16, 0, 0)}, "Arm_L": {"rot": (-95, 0, 0)}, "Forearm_L": {"rot": (-45, 0, 0)}},
+        10: {"Pelvis": {"loc": (0, -0.08, 0)}, "Head": {"rot": (-24, 0, 0)}, "Arm_L": {"rot": (-105, 0, 0)}, "Forearm_L": {"rot": (-55, 0, 0)}},
+        18: {"Pelvis": {"loc": (0, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_L": {"rot": (-20, 0, 0)}, "Forearm_L": {"rot": (0, 0, 0)}},
     }, 18)
 
-    # 12. Hurt
     gl.add_action_nla(arm_obj, "Hurt", {
         1: {"Spine": {"rot": (-26, 0, 0)}, "Head": {"rot": (-20, 0, 0)}, "Arm_R": {"rot": (24, 0, 0)}, "Arm_L": {"rot": (-32, 0, 0)}, "Cloak": {"rot": (-14, 0, 0)}},
         10: {"Spine": {"rot": (-6, 0, 0)}, "Head": {"rot": (-4, 0, 0)}, "Arm_R": {"rot": (0, 0, 0)}, "Arm_L": {"rot": (-15, 0, 0)}},
     }, 10)
 
-    # 13. Staggered
     gl.add_action_nla(arm_obj, "Staggered", {
-        1: {"Pelvis": {"loc": (0.0, -0.14, 0.0)}, "Spine": {"rot": (-22, 0, 0)}, "Head": {"rot": (22, 0, 0)}, "Arm_R": {"rot": (18, 0, 0)}, "Forearm_R": {"rot": (45, 0, 0)}, "Arm_L": {"rot": (12, 0, 0)}},
-        18: {"Pelvis": {"loc": (0.0, -0.18, 0.0)}, "Spine": {"rot": (-18, 0, 0)}, "Head": {"rot": (28, 0, 0)}, "Arm_R": {"rot": (24, 0, 0)}, "Forearm_R": {"rot": (50, 0, 0)}, "Arm_L": {"rot": (16, 0, 0)}},
+        1: {"Pelvis": {"loc": (0, -0.14, 0)}, "Spine": {"rot": (-22, 0, 0)}, "Head": {"rot": (22, 0, 0)}, "Arm_R": {"rot": (18, 0, 0)}, "Forearm_R": {"rot": (45, 0, 0)}, "Arm_L": {"rot": (12, 0, 0)}},
+        18: {"Pelvis": {"loc": (0, -0.18, 0)}, "Spine": {"rot": (-18, 0, 0)}, "Head": {"rot": (28, 0, 0)}, "Arm_R": {"rot": (24, 0, 0)}, "Forearm_R": {"rot": (50, 0, 0)}, "Arm_L": {"rot": (16, 0, 0)}},
     }, 18)
 
-    # 14. Death (falling backward onto the stones)
     gl.add_action_nla(arm_obj, "Death", {
-        1: {"Pelvis": {"rot": (0, 0, 0), "loc": (0.0, 0.0, 0.0)}, "Spine": {"rot": (-18, 0, 0)}},
-        10: {"Pelvis": {"rot": (-48, 0, 0), "loc": (0.0, -0.38, 0.0)}, "Spine": {"rot": (-22, 0, 0)}, "Arm_R": {"rot": (-45, 0, 0)}, "Arm_L": {"rot": (-40, 0, 0)}},
-        22: {"Pelvis": {"rot": (-88, 0, 0), "loc": (0.0, -0.72, 0.0)}, "Spine": {"rot": (-6, 0, 0)}, "Arm_R": {"rot": (-20, 0, 0)}, "Arm_L": {"rot": (-25, 0, 0)}},
+        1: {"Pelvis": {"rot": (0, 0, 0), "loc": (0, 0, 0)}, "Spine": {"rot": (-18, 0, 0)}},
+        10: {"Pelvis": {"rot": (-48, 0, 0), "loc": (0, -0.38, 0)}, "Spine": {"rot": (-22, 0, 0)}, "Arm_R": {"rot": (-45, 0, 0)}, "Arm_L": {"rot": (-40, 0, 0)}},
+        22: {"Pelvis": {"rot": (-88, 0, 0), "loc": (0, -0.72, 0)}, "Spine": {"rot": (-6, 0, 0)}, "Arm_R": {"rot": (-20, 0, 0)}, "Arm_L": {"rot": (-25, 0, 0)}},
     }, 22)
 
     blend_path = os.path.join(PROJECT_ROOT, "blender", "hero.blend")
     glb_path = os.path.join(PROJECT_ROOT, "assets", "models", "hero.glb")
-    gl.save_and_export(blend_path, glb_path, [arm_obj, hero_mesh])
+    gl.save_and_export(blend_path, glb_path, [arm_obj, body_mesh] + head_meshes)
 
 
 if __name__ == "__main__":

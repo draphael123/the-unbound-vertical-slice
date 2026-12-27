@@ -116,21 +116,26 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		return
 	var hit_dir: float = signf(global_position.x - hitbox.global_position.x)
 	var dmg := hitbox.damage
+	var was_crit := is_staggered
 	if is_staggered:
 		# Riposte / stagger bonus!
 		dmg *= 1.75
 		is_staggered = false
 		SoundManager.play("hit_flesh", -0.5, 0.82)
+		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.15, 0.0), Color(1.0, 0.86, 0.30), 22, 7.5)
+		VFXManager.spawn_damage_number(global_position, "%d!" % int(round(dmg)), Color(1.0, 0.88, 0.32), true)
 		GameState.trigger_hitstop(0.085, 0.06)
 		GameState.request_camera_shake(0.32, 0.20)
 	else:
 		SoundManager.play("hit_flesh", -3.0)
+		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.1, 0.0), Color(0.95, 0.45, 0.25), 12, 5.5)
+		VFXManager.spawn_damage_number(global_position, "%d" % int(round(dmg)), Color(0.98, 0.94, 0.86), false)
 		GameState.trigger_hitstop(0.04, 0.12)
 		GameState.request_camera_shake(0.14, 0.10)
 
 	health.apply_damage(dmg, hitbox.poise_damage, hit_dir)
 	velocity.x = hit_dir * hitbox.knockback_force * (0.35 if is_boss else 1.0)
-	model_rig.flash_hit(Color(1.0, 0.32, 0.22), 0.12)
+	model_rig.flash_hit(Color(1.0, 0.85, 0.35) if was_crit else Color(1.0, 0.32, 0.22), 0.12)
 
 
 func _on_poise_broken() -> void:
@@ -142,6 +147,7 @@ func _on_poise_broken() -> void:
 	model_rig.play_anim("Staggered", 1.0, true)
 	model_rig.flash_hit(Color(1.0, 0.72, 0.25), 0.20)
 	SoundManager.play("block_clang", -2.5, 0.72)
+	VFXManager.spawn_damage_number(global_position + Vector3(0.0, 0.3, 0.0), "STAGGERED!", Color(1.0, 0.78, 0.30), true)
 
 
 func _on_died() -> void:
@@ -153,6 +159,7 @@ func _on_died() -> void:
 	set_collision_layer_value(3, false)
 	model_rig.play_anim("Death", 1.0, true)
 	SoundManager.play("enemy_death", -2.5)
+	VFXManager.spawn_death_burst(global_position, is_boss)
 	GameState.add_salt(salt_reward)
 	if _hp_bar_bg != null:
 		_hp_bar_bg.visible = false

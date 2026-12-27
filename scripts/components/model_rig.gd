@@ -75,12 +75,21 @@ func _tint_blender_hero_materials(profile: Dictionary) -> void:
 	var skin_col := _pick_color(GameState.SKIN_COLORS, int(profile.get("skin_idx", 1)))
 	var hair_col := _pick_color(GameState.HAIR_COLORS, int(profile.get("hair_color_idx", 0)))
 	var eye_col := _pick_color(GameState.EYE_COLORS, int(profile.get("eye_idx", 0)))
+	var wanted_head_prefix := "headstyle_%d" % clampi(int(profile.get("hair_style_idx", 0)), 0, GameState.HAIR_STYLES.size() - 1)
 
 	for mesh_inst in _mesh_instances:
-		if not is_instance_valid(mesh_inst) or mesh_inst.mesh == null:
+		if not is_instance_valid(mesh_inst):
+			continue
+		var node_lower := mesh_inst.name.to_lower()
+		if node_lower.begins_with("headstyle_"):
+			mesh_inst.visible = node_lower.begins_with(wanted_head_prefix)
+
+		if mesh_inst.mesh == null:
 			continue
 		for surf_i in range(mesh_inst.mesh.get_surface_count()):
-			var base_mat := mesh_inst.get_active_material(surf_i)
+			var base_mat := mesh_inst.mesh.surface_get_material(surf_i)
+			if not (base_mat is StandardMaterial3D):
+				base_mat = mesh_inst.get_active_material(surf_i)
 			if not (base_mat is StandardMaterial3D):
 				continue
 			var mat := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
