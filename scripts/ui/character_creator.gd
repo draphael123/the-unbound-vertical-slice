@@ -1,7 +1,7 @@
 class_name CharacterCreator
 extends Control
-## Salt and Sanctuary-inspired Character Creator with 4 Starting Classes,
-## live 3D weapon/shield & headgear swapping, and multi-variant idle preview.
+## Salt and Sanctuary-inspired Character Creator with 4 Starting Classes
+## and a crisp 60 FPS 2D hand-inked Hero preview stage!
 
 signal embark_requested()
 signal back_requested()
@@ -27,18 +27,14 @@ signal back_requested()
 @onready var origin_desc: Label = $MainPanel/HBox/LeftColumn/InfoBox/OriginDesc
 @onready var keepsake_desc: Label = $MainPanel/HBox/LeftColumn/InfoBox/KeepsakeDesc
 
-@onready var preview_viewport: SubViewport = $MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport
-@onready var preview_turn_table: Node3D = $MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot/Turntable
-@onready var preview_rig: ModelRig = $MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot/Turntable/ModelRig
-@onready var preview_torch: OmniLight3D = $MainPanel/HBox/LeftColumn/ViewportFrame/SubViewportContainer/SubViewport/StageRoot/TorchLight
+@onready var preview_stage: Control = $MainPanel/HBox/LeftColumn/ViewportFrame/PreviewStage
+@onready var hero_anchor: Node2D = $MainPanel/HBox/LeftColumn/ViewportFrame/PreviewStage/HeroAnchor
+@onready var preview_rig: SpriteRig2D = $MainPanel/HBox/LeftColumn/ViewportFrame/PreviewStage/HeroAnchor/SpriteRig2D
 
-var _auto_rotate: bool = true
-var _time: float = 0.0
 var _swing_timer: float = 0.0
 
 
 func _ready() -> void:
-	_build_preview_pedestal()
 	_wire_buttons()
 	sync_ui_from_profile()
 
@@ -46,11 +42,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_time += delta
-	if preview_torch != null:
-		preview_torch.light_energy = 2.6 + sin(_time * 7.5) * 0.25
-	if _auto_rotate and preview_turn_table != null:
-		preview_turn_table.rotation.y += delta * 0.45
+	if preview_stage != null and hero_anchor != null:
+		hero_anchor.position = Vector2(preview_stage.size.x * 0.5, preview_stage.size.y * 0.89)
 	if _swing_timer > 0.0:
 		_swing_timer -= delta
 		if _swing_timer <= 0.0 and preview_rig != null:
@@ -118,10 +111,9 @@ func sync_ui_from_profile() -> void:
 
 	if preview_rig != null:
 		preview_rig.apply_character_profile(p)
-		var has_shield := bool(cls["shield"])
-		preview_rig.apply_equipment_visuals(String(cls["weapon"]), 1 if has_shield else 0, 0 if has_shield else 1)
+		preview_rig.apply_equipment_visuals(String(cls["weapon"]))
 		if _swing_timer <= 0.0:
-			preview_rig.play_anim("Idle" if has_shield else "Idle_TwoHand")
+			preview_rig.play_anim("Idle" if bool(cls["shield"]) else "Idle_TwoHand")
 
 
 func _wire_buttons() -> void:
@@ -141,25 +133,21 @@ func _wire_buttons() -> void:
 	_bind_cycle("EyeRow", "eye_idx", GameState.EYE_COLORS.size())
 	_bind_cycle("VoiceRow", "voice_idx", GameState.VOICE_PITCHES.size(), true)
 
-	# 3D Preview controls
 	$MainPanel/HBox/LeftColumn/PreviewControls/RotLeftBtn.pressed.connect(func():
-		_auto_rotate = false
-		preview_turn_table.rotation.y -= 0.45
+		preview_rig.set_facing(-1)
 		SoundManager.play("ui_click", -6.0)
 	)
 	$MainPanel/HBox/LeftColumn/PreviewControls/RotRightBtn.pressed.connect(func():
-		_auto_rotate = false
-		preview_turn_table.rotation.y += 0.45
+		preview_rig.set_facing(1)
 		SoundManager.play("ui_click", -6.0)
 	)
 	$MainPanel/HBox/LeftColumn/PreviewControls/SwingBtn.pressed.connect(func():
 		if preview_rig != null:
 			preview_rig.play_anim("AttackHeavy", 1.0, true)
-			_swing_timer = 0.60
+			_swing_timer = 0.55
 			SoundManager.play("sword_heavy", -3.0, GameState.get_voice_pitch())
 	)
 
-	# Bottom bar actions
 	$MainPanel/HBox/RightColumn/ActionRow/RandomizeButton.pressed.connect(_on_randomize_pressed)
 	$MainPanel/HBox/RightColumn/ActionRow/BackButton.pressed.connect(_on_back_pressed)
 	$MainPanel/HBox/RightColumn/ActionRow/EmbarkButton.pressed.connect(_on_embark_pressed)
@@ -225,21 +213,3 @@ func _on_embark_pressed() -> void:
 	SoundManager.play("sanctuary_rest", -3.0, 1.0, 0.0)
 	visible = false
 	embark_requested.emit()
-
-
-func _build_preview_pedestal() -> void:
-	var stage := preview_turn_table.get_parent() as Node3D
-	if stage == null:
-		return
-	var pedestal := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.85
-	mesh.bottom_radius = 1.05
-	mesh.height = 0.28
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.16, 0.17, 0.21)
-	mat.roughness = 0.92
-	mesh.surface_set_material(0, mat)
-	pedestal.mesh = mesh
-	pedestal.position = Vector3(0.0, -0.14, 0.0)
-	stage.add_child(pedestal)

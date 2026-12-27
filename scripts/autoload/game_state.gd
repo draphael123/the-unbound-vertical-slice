@@ -9,7 +9,7 @@ signal skills_changed()
 signal flasks_changed(current: int, maximum: int)
 signal sanctuary_rested()
 signal boss_started(boss_name: String, max_hp: float)
-signal boss_intro_started(boss_pos: Vector3, boss_name: String, boss_title: String, duration: float)
+signal boss_intro_started(boss_pos: Vector2, boss_name: String, boss_title: String, duration: float)
 signal boss_health_changed(current_hp: float, max_hp: float)
 signal boss_defeated(boss_name: String)
 signal codex_unlocked(entry_title: String)
@@ -302,12 +302,12 @@ const LORE_CHAPTERS: Array[Dictionary] = [
 ]
 
 # World progression
-var spawn_position: Vector3 = Vector3(0.0, 0.2, 0.0)
+var spawn_position: Vector2 = Vector2(0.0, 0.0)
 var shortcut_unlocked: bool = false
 var boss_is_dead: bool = false
 var bestiary_kills: Dictionary = {}
 var codex_entries: Array[String] = ["lore_watch_holdout", "lore_decade_war"]
-var active_salt_echo: Node3D = null
+var active_salt_echo: Node2D = null
 
 
 func record_enemy_kill(enemy_id: String) -> void:
@@ -492,7 +492,7 @@ func reset_run() -> void:
 			salt_gain_multiplier = 1.2
 
 	current_flasks = max_flasks
-	spawn_position = Vector3(0.0, 0.2, 0.0)
+	spawn_position = Vector2(0.0, 0.0)
 	shortcut_unlocked = false
 	boss_is_dead = false
 	bestiary_kills = {}
@@ -593,14 +593,14 @@ func consume_flask() -> bool:
 	return true
 
 
-func rest_at_sanctuary(sanctuary_pos: Vector3) -> void:
-	spawn_position = Vector3(sanctuary_pos.x, sanctuary_pos.y + 0.2, 0.0)
+func rest_at_sanctuary(sanctuary_pos: Vector2) -> void:
+	spawn_position = Vector2(sanctuary_pos.x, sanctuary_pos.y - 6.0)
 	refill_flasks()
 	sanctuary_rested.emit()
 	banner_requested.emit("WATCH-HOLDOUT KINDLED", "Health and Flasks restored. The necromancer's dead stir once more.", Color(0.95, 0.82, 0.55))
 
 
-func handle_player_death(death_position: Vector3, world_parent: Node) -> void:
+func handle_player_death(death_position: Vector2, world_parent: Node) -> void:
 	if is_instance_valid(active_salt_echo):
 		active_salt_echo.queue_free()
 		active_salt_echo = null
@@ -609,7 +609,7 @@ func handle_player_death(death_position: Vector3, world_parent: Node) -> void:
 		var echo := SALT_ECHO_SCENE.instantiate()
 		echo.stored_salt = salt
 		world_parent.add_child(echo)
-		echo.global_position = Vector3(death_position.x, death_position.y + 0.4, 0.0)
+		echo.global_position = Vector2(death_position.x, death_position.y - 36.0)
 		active_salt_echo = echo
 		salt = 0
 		salt_changed.emit(salt)

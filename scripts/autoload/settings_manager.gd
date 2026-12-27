@@ -308,18 +308,17 @@ func apply_settings() -> void:
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 
+	# 3. Viewport 2D/3D MSAA (keep WebGL2 crisp and lightweight)
 	var vp := get_viewport()
-	if vp != null:
+	if vp != null and not OS.has_feature("web"):
 		match clampi(msaa_level, 0, 2):
 			0:
-				vp.msaa_3d = Viewport.MSAA_DISABLED
+				vp.msaa_2d = Viewport.MSAA_DISABLED
 			1:
-				vp.msaa_3d = Viewport.MSAA_2X
+				vp.msaa_2d = Viewport.MSAA_2X
 			2:
-				vp.msaa_3d = Viewport.MSAA_4X
+				vp.msaa_2d = Viewport.MSAA_4X
 
-	var shadow_size := 2048 if shadow_quality == 1 else 4096
-	RenderingServer.directional_shadow_atlas_set_size(shadow_size, true)
 	_apply_scene_graphics(get_tree().current_scene)
 	_apply_audio_settings()
 	settings_changed.emit()

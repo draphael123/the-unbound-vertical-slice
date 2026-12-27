@@ -109,7 +109,7 @@ func save_current_slot(play_chime: bool = false) -> void:
 	]
 
 	var payload := {
-		"version": 2,
+		"version": 3,
 		"slot_id": active_slot,
 		"saved_unix": int(Time.get_unix_time_from_system()),
 		"saved_at": saved_label,
@@ -213,7 +213,12 @@ func load_slot(slot_id: int) -> bool:
 		ce = ["lore_watch_holdout", "lore_decade_war"]
 	GameState.codex_entries = ce
 
-	GameState.spawn_position = Vector3(float(data.get("spawn_x", 0.0)), float(data.get("spawn_y", 0.2)), 0.0)
+	var save_ver := int(data.get("version", 1))
+	if save_ver < 3:
+		# Migrate pre-2D meter-scale coordinates safely to the 2D Watch-Holdout sanctuary.
+		GameState.spawn_position = Vector2(0.0, -4.0)
+	else:
+		GameState.spawn_position = Vector2(float(data.get("spawn_x", 0.0)), minf(float(data.get("spawn_y", -4.0)), -4.0))
 	GameState.shortcut_unlocked = bool(data.get("shortcut_unlocked", false))
 	GameState.boss_is_dead = bool(data.get("boss_is_dead", false))
 	GameState.active_salt_echo = null

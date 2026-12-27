@@ -2,30 +2,34 @@
 
 [ext_resource type="Script" path="res://scripts/world/fog_gate.gd" id="1_fog"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_barrier"]
-size = Vector3(0.55, 5.5, 2.4)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier"]
+size = Vector2(46, 320)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
-size = Vector3(2.8, 3.0, 2.2)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_interact"]
+size = Vector2(165, 220)
 
-[node name="FogGate" type="Node3D"]
+[node name="FogGate" type="Node2D"]
 script = ExtResource("1_fog")
 
-[node name="BarrierBody" type="StaticBody3D" parent="."]
+[node name="BarrierBody" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="BarrierBody"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
-shape = SubResource("BoxShape3D_barrier")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BarrierBody"]
+position = Vector2(0, -160)
+shape = SubResource("RectangleShape2D_barrier")
 
-[node name="MistMesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 0)
-
-[node name="InteractArea" type="Area3D" parent="."]
+[node name="InteractArea" type="Area2D" parent="."]
 collision_layer = 128
 collision_mask = 0
+monitoring = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractArea"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 1.5, 0)
-shape = SubResource("BoxShape3D_interact")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(-52, -110)
+shape = SubResource("RectangleShape2D_interact")
+
+[node name="MistLight" type="PointLight2D" parent="."]
+position = Vector2(0, -145)
+color = Color(0.62, 0.42, 1, 1)
+energy = 1.55
+texture_scale = 4.2

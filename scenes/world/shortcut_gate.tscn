@@ -2,34 +2,44 @@
 
 [ext_resource type="Script" path="res://scripts/world/shortcut_gate.gd" id="1_gate"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
-size = Vector3(0.55, 4.0, 2.2)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
+size = Vector2(52, 264)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
-size = Vector3(4.2, 2.4, 2.0)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_interact"]
+size = Vector2(220, 150)
 
-[node name="ShortcutGate" type="Node3D"]
+[node name="ShortcutGate" type="Node2D"]
 script = ExtResource("1_gate")
 
-[node name="GateBody" type="StaticBody3D" parent="."]
+[node name="GateBody" type="StaticBody2D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="GateBody"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
-shape = SubResource("BoxShape3D_wall")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GateBody"]
+position = Vector2(0, -132)
+shape = SubResource("RectangleShape2D_gate")
 
-[node name="GateVisual" type="Node3D" parent="."]
+[node name="GateVisual" type="Node2D" parent="GateBody"]
 
-[node name="LeverVisual" type="Node3D" parent="."]
+[node name="LeverVisual" type="Node2D" parent="."]
+position = Vector2(72, 0)
 
-[node name="HandlePivot" type="Node3D" parent="LeverVisual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.45, -0.35)
+[node name="Pedestal" type="Polygon2D" parent="LeverVisual"]
+color = Color(0.18, 0.19, 0.22, 1)
+polygon = PackedVector2Array(-14, 0, 14, 0, 10, -24, -10, -24)
 
-[node name="InteractArea" type="Area3D" parent="."]
+[node name="LeverArm" type="Line2D" parent="LeverVisual"]
+position = Vector2(0, -22)
+rotation = 0.55
+points = PackedVector2Array(0, 0, 0, -52)
+width = 7.0
+default_color = Color(0.76, 0.6, 0.28, 1)
+
+[node name="InteractArea" type="Area2D" parent="."]
 collision_layer = 128
 collision_mask = 0
+monitoring = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractArea"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.2, 0)
-shape = SubResource("BoxShape3D_interact")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(18, -75)
+shape = SubResource("RectangleShape2D_interact")

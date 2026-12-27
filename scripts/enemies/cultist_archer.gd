@@ -1,67 +1,63 @@
 class_name CultistArcher
 extends EnemyBase
-## Ranged enemy perched on elevated stonework. Telegraphs a shot, then fires a DarkBolt toward the player.
+## 2D Necromancer Acolyte Archer perched on the parapet, firing glowing DarkBolts.
 
 const BOLT_SCENE := preload("res://scenes/enemies/dark_bolt.tscn")
 
-@export var sight_range: float = 14.5
-@export var aim_time: float = 0.65
-@export var fire_cooldown: float = 1.65
+@export var sight_range: float = 880.0
+@export var fire_cooldown: float = 2.4
 
+var _aim_timer: float = 0.0
+var _cooldown_timer: float = 1.0
 var _is_aiming: bool = false
-var _timer: float = 0.5
 
 
 func _enemy_physics(delta: float) -> void:
-	velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
-
+	velocity.x = move_toward(velocity.x, 0.0, 1400.0 * delta)
 	if player_ref == null or player_ref.state == Player.State.DEAD:
 		_is_aiming = false
 		model_rig.play_anim("Idle")
 		return
 
-	var dist := global_position.distance_to(player_ref.global_position)
-	if dist > sight_range:
+	var dx := absf(player_ref.global_position.x - global_position.x)
+	var dy := absf(player_ref.global_position.y - global_position.y)
+	if dx > sight_range or dy > 340.0:
 		_is_aiming = false
 		model_rig.play_anim("Idle")
 		return
 
 	face_player()
-	_timer -= delta
-
-	if not _is_aiming:
-		model_rig.play_anim("Idle")
-		if _timer <= 0.0:
-			_is_aiming = true
-			_timer = aim_time
-			model_rig.play_anim("Windup", 1.0, true)
-			model_rig.flash_hit(Color(0.45, 0.85, 1.0), 0.18)
-	else:
-		if _timer <= 0.0:
+	if _is_aiming:
+		_aim_timer -= delta
+		if _aim_timer <= 0.0:
 			_fire_bolt()
 			_is_aiming = false
-			_timer = fire_cooldown
-			model_rig.play_anim("AttackLight1", 1.0, true)
+			_cooldown_timer = fire_cooldown
+	else:
+		_cooldown_timer -= delta
+		model_rig.play_anim("Idle")
+		if _cooldown_timer <= 0.0:
+			_is_aiming = true
+			_aim_timer = 0.62
+			model_rig.play_anim("Windup", 1.0, true)
+			model_rig.flash_hit(Color(0.45, 0.85, 1.0), 0.14)
+			VFXManager.spawn_telegraph_glint(global_position + Vector2(float(facing) * 34.0, -82.0), Color(0.45, 0.88, 1.0))
 
 
 func _fire_bolt() -> void:
-	if player_ref == null:
-		return
 	var bolt := BOLT_SCENE.instantiate() as DarkBolt
-	bolt.source_owner = self
-	var origin := Vector3(global_position.x + float(facing) * 0.65, global_position.y + 1.15, 0.0)
-	var target := Vector3(player_ref.global_position.x, player_ref.global_position.y + 0.95, 0.0)
-	bolt.direction = (target - origin).normalized()
 	get_parent().add_child(bolt)
-	bolt.global_position = origin
-	SoundManager.play("bolt_fire", -3.0)
+	bolt.global_position = global_position + Vector2(float(facing) * 44.0, -78.0)
+	bolt.setup(facing, self)
+	model_rig.play_anim("AttackLight1", 1.0, true)
+	SoundManager.play("bolt_fire", -3.5)
 
 
 func _cancel_active_attack() -> void:
 	_is_aiming = false
-	_timer = 1.0
+	_cooldown_timer = 1.2
 
 
 func _on_enemy_reset() -> void:
 	_is_aiming = false
-	_timer = 0.7
+	_cooldown_timer = 1.0

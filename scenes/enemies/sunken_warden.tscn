@@ -2,75 +2,72 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/sunken_warden.gd" id="1_boss"]
 [ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/components/model_rig.gd" id="3_rig"]
-[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="4_hitbox"]
-[ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="5_hurtbox"]
+[ext_resource type="Script" path="res://scripts/components/sprite_rig_2d.gd" id="3_rig"]
+[ext_resource type="Script" path="res://scripts/components/hitbox_2d.gd" id="4_hitbox"]
+[ext_resource type="Script" path="res://scripts/components/hurtbox_2d.gd" id="5_hurtbox"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_boss_body"]
-radius = 0.65
-height = 3.1
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 44.0
+height = 220.0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_halberd"]
-size = Vector3(2.9, 2.1, 1.8)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_weapon"]
+size = Vector2(185, 165)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_shockwave"]
-size = Vector3(6.2, 1.3, 2.0)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shockwave"]
+size = Vector2(460, 76)
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_boss_hurtbox"]
-radius = 0.78
-height = 3.15
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurtbox"]
+radius = 54.0
+height = 228.0
 
-[node name="SunkenWarden" type="CharacterBody3D"]
+[node name="SunkenWarden" type="CharacterBody2D"]
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_boss")
 salt_reward = 500
 is_boss = true
-stagger_duration = 1.6
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
-shape = SubResource("CapsuleShape3D_boss_body")
+stagger_duration = 2.1
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("2_health")
-max_hp = 380.0
-max_poise = 90.0
+max_hp = 460.0
+max_poise = 95.0
 
-[node name="VisualPivot" type="Node3D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -110)
+shape = SubResource("CapsuleShape2D_body")
 
-[node name="ModelRig" type="Node3D" parent="VisualPivot"]
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="SpriteRig2D" type="Node2D" parent="VisualPivot"]
 script = ExtResource("3_rig")
-model_path = "res://assets/models/sunken_warden.glb"
-fallback_archetype = "boss"
+archetype = "boss"
+target_height_px = 248.0
 
-[node name="WeaponHitbox" type="Area3D" parent="VisualPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.45, 0)
+[node name="WeaponHitbox" type="Area2D" parent="VisualPivot"]
 collision_layer = 32
 collision_mask = 16
-monitoring = false
-monitorable = false
 script = ExtResource("4_hitbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualPivot/WeaponHitbox"]
-shape = SubResource("BoxShape3D_halberd")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/WeaponHitbox"]
+position = Vector2(128, -118)
+shape = SubResource("RectangleShape2D_weapon")
 
-[node name="ShockwaveHitbox" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+[node name="ShockwaveHitbox" type="Area2D" parent="."]
 collision_layer = 32
 collision_mask = 16
-monitoring = false
-monitorable = false
 script = ExtResource("4_hitbox")
+parryable = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ShockwaveHitbox"]
-shape = SubResource("BoxShape3D_shockwave")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ShockwaveHitbox"]
+position = Vector2(0, -38)
+shape = SubResource("RectangleShape2D_shockwave")
 
-[node name="Hurtbox" type="Area3D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 64
 collision_mask = 8
 script = ExtResource("5_hurtbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, 0)
-shape = SubResource("CapsuleShape3D_boss_hurtbox")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -114)
+shape = SubResource("CapsuleShape2D_hurtbox")

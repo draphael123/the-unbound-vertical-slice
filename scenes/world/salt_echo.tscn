@@ -2,16 +2,21 @@
 
 [ext_resource type="Script" path="res://scripts/world/salt_echo.gd" id="1_echo"]
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_echo"]
-radius = 1.25
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 65.0
 
-[node name="SaltEcho" type="Node3D"]
+[node name="SaltEcho" type="Node2D"]
 script = ExtResource("1_echo")
 
-[node name="InteractArea" type="Area3D" parent="."]
+[node name="InteractArea" type="Area2D" parent="."]
 collision_layer = 128
 collision_mask = 0
+monitoring = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractArea"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
-shape = SubResource("SphereShape3D_echo")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+shape = SubResource("CircleShape2D_interact")
+
+[node name="GlowLight" type="PointLight2D" parent="."]
+color = Color(1, 0.88, 0.48, 1)
+energy = 1.4
+texture_scale = 2.6

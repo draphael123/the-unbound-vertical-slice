@@ -1,70 +1,67 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/components/health_component.gd" id="2_health"]
-[ext_resource type="Script" path="res://scripts/components/model_rig.gd" id="3_rig"]
-[ext_resource type="Script" path="res://scripts/components/hitbox.gd" id="4_hitbox"]
-[ext_resource type="Script" path="res://scripts/components/hurtbox.gd" id="5_hurtbox"]
+[ext_resource type="Script" path="res://scripts/components/sprite_rig_2d.gd" id="3_rig"]
+[ext_resource type="Script" path="res://scripts/components/hitbox_2d.gd" id="4_hitbox"]
+[ext_resource type="Script" path="res://scripts/components/hurtbox_2d.gd" id="5_hurtbox"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.36
-height = 1.75
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 22.0
+height = 122.0
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_weapon"]
-size = Vector3(1.55, 1.25, 1.2)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_weapon"]
+size = Vector2(106, 108)
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
-radius = 0.42
-height = 1.78
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurtbox"]
+radius = 26.0
+height = 122.0
 
-[sub_resource type="SphereShape3D" id="SphereShape3D_interact"]
-radius = 1.65
-
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody2D"]
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1_player")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
-shape = SubResource("CapsuleShape3D_body")
-
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("2_health")
 max_hp = 100.0
-max_poise = 35.0
+max_poise = 40.0
 
-[node name="VisualPivot" type="Node3D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -61)
+shape = SubResource("CapsuleShape2D_body")
 
-[node name="ModelRig" type="Node3D" parent="VisualPivot"]
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="SpriteRig2D" type="Node2D" parent="VisualPivot"]
 script = ExtResource("3_rig")
-model_path = "res://assets/models/hero.glb"
-fallback_archetype = "hero"
+archetype = "hero"
+target_height_px = 136.0
 
-[node name="WeaponHitbox" type="Area3D" parent="VisualPivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.0, 0)
+[node name="WeaponHitbox" type="Area2D" parent="VisualPivot"]
 collision_layer = 8
 collision_mask = 64
-monitoring = false
-monitorable = false
 script = ExtResource("4_hitbox")
+parryable = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualPivot/WeaponHitbox"]
-shape = SubResource("BoxShape3D_weapon")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/WeaponHitbox"]
+position = Vector2(70, -72)
+shape = SubResource("RectangleShape2D_weapon")
 
-[node name="Hurtbox" type="Area3D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 16
 collision_mask = 32
 script = ExtResource("5_hurtbox")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_hurtbox")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -61)
+shape = SubResource("CapsuleShape2D_hurtbox")
 
-[node name="InteractArea" type="Area3D" parent="."]
+[node name="InteractArea" type="Area2D" parent="."]
 collision_layer = 0
 collision_mask = 128
+monitorable = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractArea"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("SphereShape3D_interact")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractArea"]
+position = Vector2(0, -61)
+shape = SubResource("CapsuleShape2D_hurtbox")

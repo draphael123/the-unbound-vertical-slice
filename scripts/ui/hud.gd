@@ -413,7 +413,7 @@ func _on_banner_requested(title: String, subtitle: String, color: Color) -> void
 	_banner_timer = 2.6
 
 
-func _on_boss_intro_started(_boss_pos: Vector3, b_name: String, b_title: String, duration: float) -> void:
+func _on_boss_intro_started(_boss_pos: Vector2, b_name: String, b_title: String, duration: float) -> void:
 	vignette.set_letterbox(true)
 	boss_intro_name.text = b_name
 	boss_intro_title.text = b_title
