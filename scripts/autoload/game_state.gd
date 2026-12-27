@@ -9,8 +9,10 @@ signal skills_changed()
 signal flasks_changed(current: int, maximum: int)
 signal sanctuary_rested()
 signal boss_started(boss_name: String, max_hp: float)
+signal boss_intro_started(boss_pos: Vector3, boss_name: String, boss_title: String, duration: float)
 signal boss_health_changed(current_hp: float, max_hp: float)
 signal boss_defeated(boss_name: String)
+signal codex_unlocked(entry_title: String)
 signal banner_requested(title: String, subtitle: String, color: Color)
 signal prompt_changed(text: String)
 signal camera_shake_requested(intensity: float, duration: float)
@@ -251,11 +253,81 @@ var character_profile: Dictionary = {
 	"voice_idx": 1,
 }
 
+# --- Bestiary & Lore Codex Registry ---
+const BESTIARY_DATA: Array[Dictionary] = [
+	{
+		"id": "hollow_soldier",
+		"name": "Hollow Garrison Soldier",
+		"subtitle": "Thrall Infantry",
+		"tip": "Weakness: Watch for the crimson windup glint — a Timed Parry staggers them instantly for a lethal Riposte.",
+		"lore": "Once the kingdom's frontline infantry, dragged back from shallow trench graves by the necromancer's binding. Their rusted cleavers still swing with drilled garrison muscle memory.",
+	},
+	{
+		"id": "cultist_archer",
+		"name": "Necromancer Acolyte",
+		"subtitle": "Arbalest Canticle",
+		"tip": "Weakness: Low poise and slow reload. Roll through their dark bolts or close distance with a plunging strike.",
+		"lore": "Zealots who trailed the necromancer into the exhausted borderlands, loosing bone-carved bolts from the high parapets to keep rebellious dead pinned down.",
+	},
+	{
+		"id": "sunken_warden",
+		"name": "The Siege-Warden",
+		"subtitle": "Risen Commander of the Iron Wall",
+		"tip": "Weakness: Sweeping cleaves and slams can be Parried; roll through his Phase II Leaping Shockwave rather than blocking.",
+		"lore": "In life he held the outer bastion for seven winters until his lungs gave out. Raised in iron plate and roaring ember-light, he guards the inner gate for his new master.",
+	},
+]
+
+const LORE_CHAPTERS: Array[Dictionary] = [
+	{
+		"id": "lore_watch_holdout",
+		"title": "I.  The Watch-Holdout",
+		"lore": "A dying brazier tucked beneath the outer wall. Its salt-soaked embers still repel the necromancer's tether, granting brief sanctuary to any risen soldier whose will endures.",
+	},
+	{
+		"id": "lore_decade_war",
+		"title": "II.  A Decade of Exhaustion",
+		"lore": "Ten years of border sieges emptied the kingdom's granaries and filled its trenches. When the necromancer marched across the mud, there were scarcely enough living hands left to bar the gates.",
+	},
+	{
+		"id": "lore_iron_portcullis",
+		"title": "III.  The Iron Portcullis",
+		"lore": "Forged to seal the inner courtyard against sappers, the heavy grate can only be winch-lifted from the far rampart side—a grim testament to a garrison that expected betrayal from without, not from its own dead.",
+	},
+	{
+		"id": "lore_unbound_rebellion",
+		"title": "IV.  The Unbound",
+		"lore": "Not every grave obeys the call. When the Siege-Warden fell beneath a lone rebel's steel, the necromancer's binding flickered across the battlements for the first time since the march began.",
+	},
+]
+
 # World progression
 var spawn_position: Vector3 = Vector3(0.0, 0.2, 0.0)
 var shortcut_unlocked: bool = false
 var boss_is_dead: bool = false
+var bestiary_kills: Dictionary = {}
+var codex_entries: Array[String] = ["lore_watch_holdout", "lore_decade_war"]
 var active_salt_echo: Node3D = null
+
+
+func record_enemy_kill(enemy_id: String) -> void:
+	var prev := int(bestiary_kills.get(enemy_id, 0))
+	bestiary_kills[enemy_id] = prev + 1
+	if prev == 0:
+		for entry in BESTIARY_DATA:
+			if String(entry["id"]) == enemy_id:
+				codex_unlocked.emit("Bestiary: %s" % entry["name"])
+				break
+
+
+func unlock_codex_entry(entry_id: String) -> void:
+	if entry_id in codex_entries:
+		return
+	codex_entries.append(entry_id)
+	for ch in LORE_CHAPTERS:
+		if String(ch["id"]) == entry_id:
+			codex_unlocked.emit("Chronicle: %s" % ch["title"])
+			break
 
 
 func get_class_data(idx: int = -1) -> Dictionary:
@@ -423,6 +495,8 @@ func reset_run() -> void:
 	spawn_position = Vector3(0.0, 0.2, 0.0)
 	shortcut_unlocked = false
 	boss_is_dead = false
+	bestiary_kills = {}
+	codex_entries = ["lore_watch_holdout", "lore_decade_war"]
 	active_salt_echo = null
 	salt_changed.emit(salt)
 	flasks_changed.emit(current_flasks, max_flasks)

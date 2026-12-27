@@ -131,6 +131,8 @@ func save_current_slot(play_chime: bool = false) -> void:
 		"two_handing": GameState.two_handing,
 		"unlocked_skills": GameState.unlocked_skills.duplicate(),
 		"opened_chests": GameState.opened_chests.duplicate(),
+		"bestiary_kills": GameState.bestiary_kills.duplicate(true),
+		"codex_entries": GameState.codex_entries.duplicate(),
 		"spawn_x": GameState.spawn_position.x,
 		"spawn_y": GameState.spawn_position.y,
 		"shortcut_unlocked": GameState.shortcut_unlocked,
@@ -201,6 +203,15 @@ func load_slot(slot_id: int) -> bool:
 	for ch in data.get("opened_chests", []):
 		oc.append(String(ch))
 	GameState.opened_chests = oc
+
+	var bk = data.get("bestiary_kills", {})
+	GameState.bestiary_kills = bk.duplicate(true) if bk is Dictionary else {}
+	var ce: Array[String] = []
+	for entry in data.get("codex_entries", ["lore_watch_holdout", "lore_decade_war"]):
+		ce.append(String(entry))
+	if ce.is_empty():
+		ce = ["lore_watch_holdout", "lore_decade_war"]
+	GameState.codex_entries = ce
 
 	GameState.spawn_position = Vector3(float(data.get("spawn_x", 0.0)), float(data.get("spawn_y", 0.2)), 0.0)
 	GameState.shortcut_unlocked = bool(data.get("shortcut_unlocked", false))

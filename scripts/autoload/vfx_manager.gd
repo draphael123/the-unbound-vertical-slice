@@ -1,7 +1,7 @@
 extends Node
 ## Global singleton (Autoload: VFXManager) spawning lightweight WebGL2-safe 3D combat VFX:
-## slash arcs, hit/block/parry bursts, heal swirls, death ash bursts, boss shockwave rings,
-## and floating 3D damage numbers. Scales cleanly with SettingsManager.vfx_quality.
+## double-ribbon weapon trails, directional hit sparks, dust puffs, parry/stagger halos,
+## heal swirls, death ash bursts, boss shockwave rings, and floating 3D damage numbers.
 
 
 func _get_world_root() -> Node:
@@ -13,38 +13,181 @@ func _particle_count(base: int) -> int:
 	return maxi(3, int(round(float(base) * SettingsManager.get_vfx_scale())))
 
 
-func spawn_slash_arc(pos: Vector3, facing: int, is_heavy: bool = false, color: Color = Color(0.95, 0.88, 0.72)) -> void:
+func spawn_slash_arc(pos: Vector3, facing: int, is_heavy: bool = false, color: Color = Color(0.95, 0.88, 0.72), reach_scale: float = 1.0) -> void:
+	## Double-ribbon crescent weapon swing trail scaled to the active weapon's reach!
 	var root := _get_world_root()
 	if root == null:
 		return
 
-	var arc := MeshInstance3D.new()
+	var r_scale := clampf(reach_scale, 0.8, 1.75)
+	var pivot := Node3D.new()
+	root.add_child(pivot)
+	pivot.global_position = Vector3(pos.x + float(facing) * (0.85 if is_heavy else 0.68) * r_scale, pos.y + 1.02, 0.06)
+
+	# Outer tinted energy sweep
+	var outer := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.78 if is_heavy else 0.52
-	torus.outer_radius = 1.12 if is_heavy else 0.76
-	torus.rings = 10
+	torus.inner_radius = (0.76 if is_heavy else 0.50) * r_scale
+	torus.outer_radius = (1.16 if is_heavy else 0.78) * r_scale
+	torus.rings = 14
 	torus.ring_segments = 6
 
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.88)
 	mat.emission_enabled = true
 	mat.emission = color
-	mat.emission_energy_multiplier = 2.6 if is_heavy else 1.8
+	mat.emission_energy_multiplier = 2.8 if is_heavy else 2.0
 	torus.surface_set_material(0, mat)
 
-	arc.mesh = torus
-	arc.rotation_degrees = Vector3(90.0, 0.0, -25.0 if facing > 0 else 25.0)
-	arc.scale = Vector3(1.15, 0.35, 0.85)
-	root.add_child(arc)
-	arc.global_position = Vector3(pos.x + float(facing) * (0.95 if is_heavy else 0.75), pos.y + 1.0, 0.05)
+	outer.mesh = torus
+	outer.rotation_degrees = Vector3(90.0, 0.0, -28.0 if facing > 0 else 28.0)
+	outer.scale = Vector3(1.15, 0.34, 0.82)
+	pivot.add_child(outer)
 
-	var tw := arc.create_tween()
+	# Crisp bright hot-steel inner core ribbon
+	var inner := MeshInstance3D.new()
+	var inner_torus := TorusMesh.new()
+	inner_torus.inner_radius = (0.86 if is_heavy else 0.58) * r_scale
+	inner_torus.outer_radius = (0.98 if is_heavy else 0.67) * r_scale
+	inner_torus.rings = 12
+	inner_torus.ring_segments = 5
+
+	var core_mat := StandardMaterial3D.new()
+	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	core_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	core_mat.albedo_color = Color(1.0, 0.98, 0.92, 0.95)
+	core_mat.emission_enabled = true
+	core_mat.emission = Color(1.0, 0.96, 0.88)
+	core_mat.emission_energy_multiplier = 3.6
+	inner_torus.surface_set_material(0, core_mat)
+
+	inner.mesh = inner_torus
+	inner.rotation_degrees = outer.rotation_degrees
+	inner.scale = Vector3(1.18, 0.28, 0.84)
+	pivot.add_child(inner)
+
+	var dur := 0.20 if is_heavy else 0.15
+	var tw := pivot.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(arc, "scale", Vector3(1.55, 0.20, 1.25), 0.16)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.16)
-	tw.chain().tween_callback(arc.queue_free)
+	tw.tween_property(outer, "scale", Vector3(1.58, 0.18, 1.28), dur)
+	tw.tween_property(inner, "scale", Vector3(1.64, 0.14, 1.32), dur)
+	tw.tween_property(mat, "albedo_color:a", 0.0, dur)
+	tw.tween_property(core_mat, "albedo_color:a", 0.0, dur * 0.85)
+	tw.chain().tween_callback(pivot.queue_free)
+
+
+func spawn_directional_sparks(pos: Vector3, dir_x: float, color: Color = Color(1.0, 0.82, 0.38), heavy: bool = false) -> void:
+	## Directional shower of glowing steel/ember sparks spraying along the strike vector.
+	var root := _get_world_root()
+	if root == null:
+		return
+
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = _particle_count(20 if heavy else 11)
+	p.lifetime = 0.34 if heavy else 0.26
+	var d := 1.0 if dir_x >= 0.0 else -1.0
+	p.direction = Vector3(d * 0.95, 0.42, 0.0).normalized()
+	p.spread = 38.0
+	p.initial_velocity_min = 5.5 if heavy else 4.0
+	p.initial_velocity_max = 11.5 if heavy else 8.0
+	p.gravity = Vector3(0.0, -14.0, 0.0)
+
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.24 if heavy else 0.17, 0.045, 0.045)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 3.4
+	streak.surface_set_material(0, mat)
+	p.mesh = streak
+
+	root.add_child(p)
+	p.global_position = Vector3(pos.x, pos.y, 0.16)
+	p.emitting = true
+
+	var tw := p.create_tween()
+	tw.tween_interval(0.50)
+	tw.tween_callback(p.queue_free)
+
+
+func spawn_dust_puff(pos: Vector3, dir_x: float = 0.0, puff_scale: float = 1.0) -> void:
+	## Subtle stone dust cloud kicked up on jumps, dodge rolls, and heavy landings.
+	var root := _get_world_root()
+	if root == null:
+		return
+
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.88
+	p.amount = _particle_count(int(round(9.0 * puff_scale)))
+	p.lifetime = 0.42
+	p.direction = Vector3(-dir_x * 0.65, 0.55, 0.0).normalized()
+	p.spread = 58.0
+	p.initial_velocity_min = 0.8 * puff_scale
+	p.initial_velocity_max = 2.4 * puff_scale
+	p.gravity = Vector3(0.0, 0.4, 0.0)
+
+	var puff := SphereMesh.new()
+	puff.radius = 0.11 * puff_scale
+	puff.height = 0.22 * puff_scale
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(0.58, 0.56, 0.54, 0.36)
+	puff.surface_set_material(0, mat)
+	p.mesh = puff
+
+	root.add_child(p)
+	p.global_position = Vector3(pos.x, pos.y + 0.10, 0.12)
+	p.emitting = true
+
+	var tw := p.create_tween()
+	tw.tween_interval(0.58)
+	tw.tween_callback(p.queue_free)
+
+
+func spawn_stagger_halo(pos: Vector3) -> void:
+	## Pulsing golden ring around a staggered enemy signaling a Riposte Execution opening!
+	var root := _get_world_root()
+	if root == null:
+		return
+
+	var halo := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.55
+	torus.outer_radius = 0.64
+	torus.rings = 16
+	torus.ring_segments = 6
+
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 0.88, 0.36, 0.90)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.82, 0.28)
+	mat.emission_energy_multiplier = 3.2
+	torus.surface_set_material(0, mat)
+
+	halo.mesh = torus
+	halo.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	halo.scale = Vector3(1.5, 1.5, 1.5)
+	root.add_child(halo)
+	halo.global_position = Vector3(pos.x, pos.y + 1.15, 0.28)
+
+	var tw := halo.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(halo, "scale", Vector3(0.55, 0.55, 0.55), 0.38)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.42)
+	tw.chain().tween_callback(halo.queue_free)
 
 
 func spawn_hit_burst(pos: Vector3, color: Color = Color(1.0, 0.65, 0.30), base_amount: int = 12, speed: float = 5.5) -> void:
@@ -119,7 +262,6 @@ func spawn_parry_ring(pos: Vector3) -> void:
 
 
 func spawn_telegraph_glint(pos: Vector3, color: Color = Color(1.0, 0.36, 0.24)) -> void:
-	## Bright brief star-flash during an enemy's parryable attack windup!
 	var root := _get_world_root()
 	if root == null:
 		return

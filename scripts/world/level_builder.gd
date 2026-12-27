@@ -14,6 +14,8 @@ var _bg_wall_mat: StandardMaterial3D
 var _trim_mat: StandardMaterial3D
 var _torch_lights: Array[OmniLight3D] = []
 var _ash_emitters: Array[CPUParticles3D] = []
+var _sway_nodes: Array[Node3D] = []
+var _mist_bands: Array[MeshInstance3D] = []
 var _time: float = 0.0
 
 
@@ -21,9 +23,12 @@ func _ready() -> void:
 	_init_materials()
 	_build_gameplay_geometry()
 	_build_gothic_backdrop()
+	_build_stained_glass_and_godrays()
+	_build_swaying_banners_and_lanterns()
 	_build_foreground_silhouettes()
 	_build_torches()
 	_build_ambient_ash()
+	_build_ground_mist()
 	SettingsManager.settings_changed.connect(_apply_vfx_settings)
 	_apply_vfx_settings()
 
@@ -32,7 +37,14 @@ func _process(delta: float) -> void:
 	_time += delta
 	for i in range(_torch_lights.size()):
 		var l := _torch_lights[i]
-		l.light_energy = 2.2 + sin(_time * 7.2 + float(i) * 1.7) * 0.28 + cos(_time * 11.4 + float(i)) * 0.10
+		l.light_energy = 2.25 + sin(_time * 7.2 + float(i) * 1.7) * 0.28 + cos(_time * 11.4 + float(i)) * 0.10
+	for i in range(_sway_nodes.size()):
+		var n := _sway_nodes[i]
+		n.rotation_degrees.z = sin(_time * 1.45 + float(i) * 1.1) * 4.5
+		n.rotation_degrees.x = cos(_time * 0.95 + float(i) * 0.8) * 1.8
+	for i in range(_mist_bands.size()):
+		var m := _mist_bands[i]
+		m.position.x += sin(_time * 0.22 + float(i) * 1.9) * delta * 0.35
 
 
 func _make_stone_material(base_color: Color, roughness: float, noise_freq: float, bump_scale: float) -> StandardMaterial3D:
@@ -172,14 +184,239 @@ func _build_gothic_backdrop() -> void:
 	for x_pos in range(0, 25, 3):
 		_add_decor_box(Vector3(float(x_pos), 5.05, -1.55), Vector3(1.2, 1.1, 0.35), _trim_mat)
 
-	# Boss Arena tall gothic lancet windows (cold moonlit glow)
-	var window_mat := StandardMaterial3D.new()
-	window_mat.albedo_color = Color(0.28, 0.38, 0.58)
-	window_mat.emission_enabled = true
-	window_mat.emission = Color(0.24, 0.38, 0.62)
-	window_mat.emission_energy_multiplier = 1.6
-	for wx in [36.0, 42.0, 48.0]:
-		_add_decor_box(Vector3(wx, 6.2, -3.75), Vector3(1.15, 5.6, 0.15), window_mat)
+	# Deep distant gothic cathedral skyline silhouettes behind open upper sky (natural 3D parallax!)
+	var far_mat := StandardMaterial3D.new()
+	far_mat.albedo_color = Color(0.045, 0.052, 0.080)
+	far_mat.roughness = 0.98
+	for tx in [-6.0, 4.0, 15.0, 27.0, 38.0, 49.0]:
+		var th := 14.0 + float(int(absf(tx) * 3.0) % 7)
+		_add_decor_box(Vector3(tx, th * 0.5 + 3.0, -7.8), Vector3(3.4, th, 1.6), far_mat)
+		var spire := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.05
+		cone.bottom_radius = 1.85
+		cone.height = 5.2
+		cone.radial_segments = 4
+		cone.surface_set_material(0, far_mat)
+		spire.mesh = cone
+		spire.position = Vector3(tx, th + 5.6, -7.8)
+		add_child(spire)
+
+	# Pale luminous harvest moon visible above the high battlements
+	var moon_mi := MeshInstance3D.new()
+	var moon_mesh := SphereMesh.new()
+	moon_mesh.radius = 2.6
+	moon_mesh.height = 5.2
+	var moon_mat := StandardMaterial3D.new()
+	moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	moon_mat.albedo_color = Color(0.84, 0.88, 0.98)
+	moon_mat.emission_enabled = true
+	moon_mat.emission = Color(0.70, 0.78, 0.96)
+	moon_mat.emission_energy_multiplier = 1.6
+	moon_mesh.surface_set_material(0, moon_mat)
+	moon_mi.mesh = moon_mesh
+	moon_mi.position = Vector3(42.0, 14.2, -13.5)
+	add_child(moon_mi)
+
+
+func _build_stained_glass_and_godrays() -> void:
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.11, 0.12, 0.16)
+	frame_mat.metallic = 0.45
+	frame_mat.roughness = 0.78
+
+	# Warm amber/crimson cathedral lancets along Holdout & Courtyard
+	var warm_glass := StandardMaterial3D.new()
+	warm_glass.albedo_color = Color(0.42, 0.24, 0.18)
+	warm_glass.emission_enabled = true
+	warm_glass.emission = Color(0.55, 0.28, 0.16)
+	warm_glass.emission_energy_multiplier = 1.45
+
+	# Cold moonlit-violet lancets in Boss Arena
+	var boss_glass := StandardMaterial3D.new()
+	boss_glass.albedo_color = Color(0.28, 0.36, 0.64)
+	boss_glass.emission_enabled = true
+	boss_glass.emission = Color(0.32, 0.42, 0.78)
+	boss_glass.emission_energy_multiplier = 2.0
+
+	var ray_warm := _make_godray_material(Color(0.95, 0.72, 0.42, 0.085))
+	var ray_moon := _make_godray_material(Color(0.54, 0.68, 1.0, 0.105))
+
+	for wx in [0.0, 14.0, 24.0]:
+		_add_lancet_window(Vector3(wx, 6.4, -3.72), 1.35, 4.6, warm_glass, frame_mat, ray_warm)
+
+	for wx in [36.0, 48.0]:
+		_add_lancet_window(Vector3(wx, 6.6, -3.72), 1.50, 5.8, boss_glass, frame_mat, ray_moon)
+
+	# Towering Grand Gothic Rose Window directly behind The Siege-Warden (X = 42.0)
+	var rose_pos := Vector3(42.0, 7.6, -3.68)
+	var rose_glass := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 2.55
+	disc.bottom_radius = 2.55
+	disc.height = 0.14
+	disc.radial_segments = 16
+	disc.surface_set_material(0, boss_glass)
+	rose_glass.mesh = disc
+	rose_glass.rotation_degrees.x = 90.0
+	rose_glass.position = rose_pos
+	add_child(rose_glass)
+
+	# Stone outer ring + 8 radial tracery spokes
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 2.42
+	torus.outer_radius = 2.74
+	torus.rings = 16
+	torus.ring_segments = 8
+	torus.surface_set_material(0, frame_mat)
+	ring.mesh = torus
+	ring.rotation_degrees.x = 90.0
+	ring.position = rose_pos + Vector3(0.0, 0.0, 0.06)
+	add_child(ring)
+
+	for s in range(4):
+		var spoke := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(5.0, 0.16, 0.18)
+		sm.surface_set_material(0, frame_mat)
+		spoke.mesh = sm
+		spoke.position = rose_pos + Vector3(0.0, 0.0, 0.08)
+		spoke.rotation_degrees.z = float(s) * 45.0
+		add_child(spoke)
+
+	# Grand center moonlight beam pouring onto the Boss Arena floor
+	_add_godray_beam(Vector3(42.5, 4.2, -1.6), Vector3(4.2, 9.6, 0.05), -16.0, ray_moon)
+
+	# Subtle glowing necromantic floor fissures in Boss Arena
+	var fissure_mat := StandardMaterial3D.new()
+	fissure_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fissure_mat.albedo_color = Color(0.56, 0.34, 0.96)
+	fissure_mat.emission_enabled = true
+	fissure_mat.emission = Color(0.52, 0.28, 0.95)
+	fissure_mat.emission_energy_multiplier = 2.4
+	for fx in [37.5, 42.0, 46.2]:
+		_add_decor_box(Vector3(fx, 0.015, -0.85), Vector3(1.9, 0.025, 0.12), fissure_mat)
+
+
+func _make_godray_material(col: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_color = col
+	return mat
+
+
+func _add_lancet_window(pos: Vector3, w: float, h: float, glass_mat: Material, frame_mat: Material, ray_mat: Material) -> void:
+	_add_decor_box(pos, Vector3(w, h, 0.14), glass_mat)
+	# Mullion cross-bars & outer gothic stone sill
+	_add_decor_box(pos + Vector3(0.0, 0.0, 0.08), Vector3(0.11, h + 0.1, 0.14), frame_mat)
+	_add_decor_box(pos + Vector3(0.0, h * 0.18, 0.08), Vector3(w + 0.15, 0.11, 0.14), frame_mat)
+	_add_decor_box(pos + Vector3(0.0, -h * 0.20, 0.08), Vector3(w + 0.15, 0.11, 0.14), frame_mat)
+	_add_decor_box(pos + Vector3(-w * 0.52, 0.0, 0.06), Vector3(0.18, h + 0.3, 0.22), frame_mat)
+	_add_decor_box(pos + Vector3(w * 0.52, 0.0, 0.06), Vector3(0.18, h + 0.3, 0.22), frame_mat)
+	_add_decor_box(pos + Vector3(0.0, -h * 0.52, 0.12), Vector3(w + 0.45, 0.22, 0.34), frame_mat)
+	# Slanted volumetric light shaft streaming from window
+	_add_godray_beam(Vector3(pos.x + 1.1, pos.y - 2.6, -1.8), Vector3(w * 1.45, h * 1.55, 0.04), -18.0, ray_mat)
+
+
+func _add_godray_beam(pos: Vector3, sz: Vector3, tilt_deg: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(sz.x, sz.y)
+	quad.surface_set_material(0, mat)
+	mi.mesh = quad
+	mi.position = pos
+	mi.rotation_degrees.z = tilt_deg
+	add_child(mi)
+
+
+func _build_swaying_banners_and_lanterns() -> void:
+	var crimson_mat := StandardMaterial3D.new()
+	crimson_mat.albedo_color = Color(0.36, 0.09, 0.11)
+	crimson_mat.roughness = 0.94
+
+	var necro_banner_mat := StandardMaterial3D.new()
+	necro_banner_mat.albedo_color = Color(0.18, 0.12, 0.28)
+	necro_banner_mat.roughness = 0.92
+
+	var gold_trim := StandardMaterial3D.new()
+	gold_trim.albedo_color = Color(0.68, 0.55, 0.26)
+	gold_trim.metallic = 0.65
+	gold_trim.roughness = 0.42
+
+	var iron_mat := StandardMaterial3D.new()
+	iron_mat.albedo_color = Color(0.12, 0.13, 0.16)
+	iron_mat.metallic = 0.80
+	iron_mat.roughness = 0.45
+
+	var lantern_glow := StandardMaterial3D.new()
+	lantern_glow.albedo_color = Color(1.0, 0.78, 0.38)
+	lantern_glow.emission_enabled = true
+	lantern_glow.emission = Color(1.0, 0.62, 0.22)
+	lantern_glow.emission_energy_multiplier = 3.0
+
+	# Hanging tattered war banners swaying gently from cathedral crossbeams
+	for bx in [-3.5, 4.0, 12.5, 22.0, 34.5, 40.0, 44.0, 49.5]:
+		var pivot := Node3D.new()
+		pivot.position = Vector3(float(bx), 10.6, -2.2)
+		add_child(pivot)
+		var is_boss_area: bool = float(bx) >= 32.0
+		var b_mat := necro_banner_mat if is_boss_area else crimson_mat
+		_add_child_box(pivot, Vector3(0.0, 0.0, 0.0), Vector3(1.15, 0.10, 0.10), iron_mat)
+		_add_child_box(pivot, Vector3(0.0, -1.75, 0.0), Vector3(0.92, 3.4, 0.04), b_mat)
+		_add_child_box(pivot, Vector3(0.0, -0.35, 0.025), Vector3(0.72, 0.12, 0.03), gold_trim)
+		_add_child_box(pivot, Vector3(0.0, -3.15, 0.025), Vector3(0.72, 0.12, 0.03), gold_trim)
+		_sway_nodes.append(pivot)
+
+	# Hanging iron lanterns on chains swaying softly above walkways
+	for lx in [-1.0, 8.0, 18.5, 28.5, 38.5, 45.5]:
+		var lpivot := Node3D.new()
+		lpivot.position = Vector3(lx, 9.8, -1.35)
+		add_child(lpivot)
+		_add_child_box(lpivot, Vector3(0.0, -1.5, 0.0), Vector3(0.05, 3.0, 0.05), iron_mat)
+		_add_child_box(lpivot, Vector3(0.0, -3.15, 0.0), Vector3(0.36, 0.44, 0.36), iron_mat)
+		_add_child_box(lpivot, Vector3(0.0, -3.15, 0.0), Vector3(0.24, 0.28, 0.24), lantern_glow)
+		_sway_nodes.append(lpivot)
+
+
+func _add_child_box(parent: Node3D, pos: Vector3, sz: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = sz
+	m.surface_set_material(0, mat)
+	mi.mesh = m
+	mi.position = pos
+	parent.add_child(mi)
+
+
+func _build_ground_mist() -> void:
+	var mist_mat := StandardMaterial3D.new()
+	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mist_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mist_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mist_mat.albedo_color = Color(0.34, 0.38, 0.48, 0.11)
+
+	var boss_mist_mat := StandardMaterial3D.new()
+	boss_mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	boss_mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	boss_mist_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	boss_mist_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	boss_mist_mat.albedo_color = Color(0.42, 0.30, 0.62, 0.14)
+
+	for mx in [-2.0, 14.0, 26.0, 37.0, 44.5]:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(13.5, 1.85)
+		q.surface_set_material(0, boss_mist_mat if mx >= 32.0 else mist_mat)
+		mi.mesh = q
+		mi.position = Vector3(mx, 0.85, 1.35)
+		add_child(mi)
+		_mist_bands.append(mi)
 
 
 func _build_foreground_silhouettes() -> void:

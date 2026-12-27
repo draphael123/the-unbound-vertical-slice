@@ -137,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	var on_floor_now := is_on_floor()
 	if on_floor_now and not _was_on_floor and velocity.y <= -4.5 and state != State.PLUNGE:
 		_play_footstep("land_stone", -4.5)
+		VFXManager.spawn_dust_puff(global_position, 0.0, 1.15)
 	_was_on_floor = on_floor_now
 
 	if not on_floor_now:
@@ -279,6 +280,7 @@ func _process_locomotion(delta: float) -> void:
 		_coyote_timer = 0.0
 		is_blocking = false
 		SoundManager.play("jump", -6.0)
+		VFXManager.spawn_dust_puff(global_position, float(facing), 0.9)
 
 	# Animations & footsteps
 	if not is_on_floor():
@@ -338,6 +340,7 @@ func _start_roll() -> void:
 	velocity.x = float(facing) * _roll_active_speed
 	model_rig.play_anim("Roll", 1.18 if tier == "LIGHT" else (0.76 if tier == "HEAVY" else 1.0), true)
 	SoundManager.play("dodge_roll", -5.0, 1.12 if tier == "LIGHT" else (0.82 if tier == "HEAVY" else 1.0))
+	VFXManager.spawn_dust_puff(global_position, float(facing), 1.2 if _roll_is_heavy else 0.85)
 
 
 func _process_roll(delta: float) -> void:
@@ -351,6 +354,7 @@ func _process_roll(delta: float) -> void:
 		health.is_invulnerable = false
 		if _roll_is_heavy:
 			_play_footstep("land_stone", -3.0)
+			VFXManager.spawn_dust_puff(global_position, 0.0, 1.35)
 			GameState.request_camera_shake(0.10, 0.08)
 		state = State.LOCOMOTION
 
@@ -511,6 +515,7 @@ func _process_attack(delta: float) -> void:
 
 	var w := GameState.get_weapon_data()
 	var spd := float(w["speed"])
+	var reach_scale := float(w["reach"]) / 1.45
 
 	match _attack_stage:
 		"windup":
@@ -521,13 +526,13 @@ func _process_attack(delta: float) -> void:
 				_state_timer = 0.16 / spd
 				model_rig.play_anim("AttackHeavy", spd, true)
 				SoundManager.play("sword_heavy", -2.5, clampf(spd, 0.72, 1.12))
-				VFXManager.spawn_slash_arc(global_position, facing, true, Color(1.0, 0.68, 0.30))
+				VFXManager.spawn_slash_arc(global_position, facing, true, Color(1.0, 0.68, 0.30), reach_scale)
 				SettingsManager.trigger_rumble(0.25, 0.45, 0.10)
 			else:
 				_state_timer = 0.12 / spd
 				model_rig.play_anim("AttackLight1" if _combo_step == 1 else "AttackLight2", spd, true)
 				SoundManager.play("sword_swing", -3.0, clampf(spd, 0.78, 1.15))
-				VFXManager.spawn_slash_arc(global_position, facing, false, Color(0.88, 0.92, 1.0))
+				VFXManager.spawn_slash_arc(global_position, facing, false, Color(0.88, 0.92, 1.0), reach_scale)
 		"active":
 			_attack_stage = "recovery"
 			weapon_hitbox.set_active(false)

@@ -105,6 +105,7 @@ func on_parried() -> void:
 	_cancel_active_attack()
 	model_rig.play_anim("Staggered", 1.0, true)
 	model_rig.flash_hit(Color(1.0, 0.88, 0.35), 0.25)
+	VFXManager.spawn_stagger_halo(global_position)
 
 
 func _cancel_active_attack() -> void:
@@ -118,6 +119,7 @@ func receive_riposte(damage: float, hit_dir: float) -> void:
 	is_staggered = false
 	_stagger_timer = 0.0
 	VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.88, 0.30), 28, 8.5)
+	VFXManager.spawn_directional_sparks(global_position + Vector3(0.0, 1.15, 0.0), hit_dir, Color(1.0, 0.90, 0.36), true)
 	VFXManager.spawn_damage_number(global_position + Vector3(0.0, 0.35, 0.0), "RIPOSTE  %d!" % int(round(damage)), Color(1.0, 0.90, 0.32), true)
 	health.apply_damage(damage, 0.0, hit_dir)
 	velocity.x = hit_dir * (4.0 if is_boss else 8.5)
@@ -131,17 +133,18 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 	var dmg := hitbox.damage
 	var was_crit := is_staggered
 	if is_staggered:
-		# Riposte / stagger bonus!
 		dmg *= 1.75
 		is_staggered = false
 		SoundManager.play("hit_flesh", -0.5, 0.82)
 		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.15, 0.0), Color(1.0, 0.86, 0.30), 22, 7.5)
+		VFXManager.spawn_directional_sparks(global_position + Vector3(0.0, 1.15, 0.0), hit_dir, Color(1.0, 0.88, 0.34), true)
 		VFXManager.spawn_damage_number(global_position, "%d!" % int(round(dmg)), Color(1.0, 0.88, 0.32), true)
 		GameState.trigger_hitstop(0.085, 0.06)
 		GameState.request_camera_shake(0.32, 0.20)
 	else:
 		SoundManager.play("hit_flesh", -3.0)
 		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.1, 0.0), Color(0.95, 0.45, 0.25), 12, 5.5)
+		VFXManager.spawn_directional_sparks(global_position + Vector3(0.0, 1.1, 0.0), hit_dir, Color(1.0, 0.72, 0.32), dmg >= 40.0)
 		VFXManager.spawn_damage_number(global_position, "%d" % int(round(dmg)), Color(0.98, 0.94, 0.86), false)
 		GameState.trigger_hitstop(0.04, 0.12)
 		GameState.request_camera_shake(0.14, 0.10)
@@ -159,6 +162,7 @@ func _on_poise_broken() -> void:
 	_cancel_active_attack()
 	model_rig.play_anim("Staggered", 1.0, true)
 	model_rig.flash_hit(Color(1.0, 0.72, 0.25), 0.20)
+	VFXManager.spawn_stagger_halo(global_position)
 	SoundManager.play("block_clang", -2.5, 0.72)
 	VFXManager.spawn_damage_number(global_position + Vector3(0.0, 0.3, 0.0), "STAGGERED!", Color(1.0, 0.78, 0.30), true)
 
@@ -174,6 +178,8 @@ func _on_died() -> void:
 	SoundManager.play("enemy_death", -2.5)
 	VFXManager.spawn_death_burst(global_position, is_boss)
 	GameState.add_salt(salt_reward)
+	var b_id := "sunken_warden" if is_boss else ("cultist_archer" if model_rig.fallback_archetype == "archer" else "hollow_soldier")
+	GameState.record_enemy_kill(b_id)
 	if _hp_bar_bg != null:
 		_hp_bar_bg.visible = false
 	_on_enemy_died()

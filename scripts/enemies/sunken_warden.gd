@@ -6,6 +6,7 @@ extends EnemyBase
 
 enum BossState {
 	DORMANT,
+	INTRO,
 	APPROACH,
 	WINDUP,
 	ATTACK,
@@ -47,11 +48,18 @@ func _enemy_ready() -> void:
 func activate_boss() -> void:
 	if is_dead or boss_state != BossState.DORMANT:
 		return
-	boss_state = BossState.APPROACH
+	face_player()
+	boss_state = BossState.INTRO
+	_state_timer = 1.95
 	GameState.boss_started.emit(boss_name, health.max_hp)
 	GameState.boss_health_changed.emit(health.current_hp, health.max_hp)
-	model_rig.flash_hit(Color(1.0, 0.55, 0.2), 0.25)
-	SoundManager.play("boss_roar", -1.5, 1.0, 0.03)
+	GameState.boss_intro_started.emit(global_position + Vector3(0.0, 1.9, 0.0), boss_name, "Risen Commander of the Iron Wall", 2.2)
+	model_rig.play_anim("Idle_Roar", 1.0, true)
+	model_rig.flash_hit(Color(1.0, 0.55, 0.2), 0.30)
+	VFXManager.spawn_shockwave(global_position, 2.5, Color(0.68, 0.42, 1.0))
+	SoundManager.play("boss_roar", 0.0, 0.96, 0.02)
+	GameState.request_camera_shake(0.32, 0.35)
+	SettingsManager.trigger_rumble(0.45, 0.70, 0.25)
 
 
 func _enemy_physics(delta: float) -> void:
@@ -60,6 +68,13 @@ func _enemy_physics(delta: float) -> void:
 	if boss_state == BossState.DORMANT:
 		velocity.x = 0.0
 		model_rig.play_anim("Idle")
+		return
+
+	if boss_state == BossState.INTRO:
+		velocity.x = 0.0
+		_state_timer -= delta
+		if _state_timer <= 0.0:
+			boss_state = BossState.APPROACH
 		return
 
 	if player_ref == null or player_ref.state == Player.State.DEAD:
@@ -241,6 +256,7 @@ func _on_enemy_died() -> void:
 	GameState.boss_is_dead = true
 	GameState.skill_points += 1
 	GameState.skills_changed.emit()
+	GameState.unlock_codex_entry("lore_unbound_rebellion")
 	GameState.boss_defeated.emit(boss_name)
 	SoundManager.play("sanctuary_rest", 0.0, 0.82, 0.0)
 	GameState.request_camera_shake(0.6, 0.45)

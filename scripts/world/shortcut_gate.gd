@@ -47,6 +47,7 @@ func interact(player: Player) -> void:
 
 	is_open = true
 	GameState.shortcut_unlocked = true
+	GameState.unlock_codex_entry("lore_iron_portcullis")
 	gate_body.set_collision_layer_value(1, false)
 	_target_gate_y = 3.6
 	if lever_handle != null:
