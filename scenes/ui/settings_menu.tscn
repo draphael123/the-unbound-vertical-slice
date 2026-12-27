@@ -298,6 +298,26 @@ layout_mode = 2
 text = "90%"
 horizontal_alignment = 2
 
+[node name="FootstepRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Audio/FootstepRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Armor & Footsteps Volume"
+
+[node name="FootstepSlider" type="HSlider" parent="VBox/Tabs/Audio/FootstepRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 85.0
+
+[node name="FootstepValue" type="Label" parent="VBox/Tabs/Audio/FootstepRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "85%"
+horizontal_alignment = 2
+
 [node name="MuteUnfocusedRow" type="HBoxContainer" parent="VBox/Tabs/Audio"]
 layout_mode = 2
 
@@ -474,6 +494,108 @@ text = "Auto-Skip Lore Intro Slides"
 
 [node name="SkipIntroCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/SkipIntroRow"]
 layout_mode = 2
+
+[node name="HitstopScaleRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/HitstopScaleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hitstop Duration Scale"
+
+[node name="HitstopScaleSlider" type="HSlider" parent="VBox/Tabs/Gameplay/Scroll/List/HitstopScaleRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+min_value = 25.0
+max_value = 150.0
+value = 100.0
+
+[node name="HitstopScaleValue" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/HitstopScaleRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "100%"
+horizontal_alignment = 2
+
+[node name="PromptStyleRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/PromptStyleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Button Prompt Icons"
+
+[node name="PromptStyleOption" type="OptionButton" parent="VBox/Tabs/Gameplay/Scroll/List/PromptStyleRow"]
+custom_minimum_size = Vector2(245, 0)
+layout_mode = 2
+
+[node name="RumbleRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/RumbleRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Gamepad Vibration (Rumble)"
+
+[node name="RumbleCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/RumbleRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="RumbleStrRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/RumbleStrRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Gamepad Vibration Strength"
+
+[node name="RumbleStrSlider" type="HSlider" parent="VBox/Tabs/Gameplay/Scroll/List/RumbleStrRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+value = 80.0
+
+[node name="RumbleStrValue" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/RumbleStrRow"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+text = "80%"
+horizontal_alignment = 2
+
+[node name="AutoFaceRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/AutoFaceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Auto-Face Nearby Enemy on Attack"
+
+[node name="AutoFaceCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/AutoFaceRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="IdleVarRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/IdleVarRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Multi-Variant Idle Animations"
+
+[node name="IdleVarCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/IdleVarRow"]
+layout_mode = 2
+button_pressed = true
+
+[node name="EquipHudRow" type="HBoxContainer" parent="VBox/Tabs/Gameplay/Scroll/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/Tabs/Gameplay/Scroll/List/EquipHudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Weapon & Roll Tier on HUD"
+
+[node name="EquipHudCheck" type="CheckButton" parent="VBox/Tabs/Gameplay/Scroll/List/EquipHudRow"]
+layout_mode = 2
+button_pressed = true
 
 [node name="Controls" type="VBoxContainer" parent="VBox/Tabs"]
 visible = false

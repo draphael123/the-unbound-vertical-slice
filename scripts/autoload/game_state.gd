@@ -1,9 +1,11 @@
 extends Node
-## Global singleton (Autoload: GameState) that holds persistent vertical-slice state:
-## Salt currency, player RPG stats, sanctuary checkpoints, shortcut unlock, and boss progress.
+## Global singleton (Autoload: GameState) holding persistent RPG & world state:
+## Classes, Weapons, Inventory, Equip Load, Branching Skill Tree, Soul-Ash, and World progression.
 
 signal salt_changed(new_salt: int)
 signal stats_changed()
+signal equipment_changed()
+signal skills_changed()
 signal flasks_changed(current: int, maximum: int)
 signal sanctuary_rested()
 signal boss_started(boss_name: String, max_hp: float)
@@ -15,19 +17,145 @@ signal camera_shake_requested(intensity: float, duration: float)
 
 const SALT_ECHO_SCENE := preload("res://scenes/world/salt_echo.tscn")
 
-# Player progression & economy
-var salt: int = 0
-var level: int = 1
-var vitality: int = 1   # Increases Max HP
-var endurance: int = 1  # Increases Max Stamina
-var strength: int = 1   # Increases Attack Damage
+# --- Starting Classes ---
+const CLASSES: Array[Dictionary] = [
+	{
+		"id": "knight",
+		"name": "Garrison Knight",
+		"tagline": "Balanced Sword & Shield stalwart.",
+		"weapon": "broadsword",
+		"shield": true,
+		"armor_tier": 2,
+		"vit": 2, "end": 2, "str": 1, "flasks": 4,
+		"default_head": 0, "default_cloak": 0, "default_armor": 0,
+	},
+	{
+		"id": "vanguard",
+		"name": "Siege Vanguard",
+		"tagline": "Greatsword bruiser built for heavy cleaves.",
+		"weapon": "greatsword",
+		"shield": false,
+		"armor_tier": 1,
+		"vit": 2, "end": 1, "str": 3, "flasks": 4,
+		"default_head": 1, "default_cloak": 3, "default_armor": 3,
+	},
+	{
+		"id": "pikeman",
+		"name": "Rampart Pikeman",
+		"tagline": "Long-reach Halberd skirmisher with light rolls.",
+		"weapon": "halberd",
+		"shield": true,
+		"armor_tier": 0,
+		"vit": 1, "end": 3, "str": 2, "flasks": 4,
+		"default_head": 2, "default_cloak": 1, "default_armor": 1,
+	},
+	{
+		"id": "ashbreaker",
+		"name": "Ash-Breaker",
+		"tagline": "Warhammer bastion-crusher with an extra Flask.",
+		"weapon": "warhammer",
+		"shield": true,
+		"armor_tier": 2,
+		"vit": 3, "end": 1, "str": 2, "flasks": 5,
+		"default_head": 4, "default_cloak": 4, "default_armor": 2,
+	},
+]
 
-# Healing flasks (refilled at Sanctuary)
-var max_flasks: int = 4
-var current_flasks: int = 4
-var salt_gain_multiplier: float = 1.0
+# --- Weapons Registry (mapped 1:1 to hero.glb Weapon_0..3 child meshes) ---
+const WEAPONS: Dictionary = {
+	"broadsword": {
+		"id": "broadsword",
+		"name": "Garrison Broadsword",
+		"mesh_idx": 0,
+		"weight": 4.0,
+		"light_dmg": 22.0,
+		"heavy_dmg": 42.0,
+		"light_poise": 18.0,
+		"heavy_poise": 42.0,
+		"reach": 1.45,
+		"speed": 1.0,
+		"stamina_light": 16.0,
+		"stamina_heavy": 28.0,
+		"two_hand_bonus": 1.22,
+		"desc": "Reliable steel blade. Crisp swings and low stamina cost.",
+	},
+	"greatsword": {
+		"id": "greatsword",
+		"name": "Siege-Cleaver Greatsword",
+		"mesh_idx": 1,
+		"weight": 9.5,
+		"light_dmg": 34.0,
+		"heavy_dmg": 62.0,
+		"light_poise": 34.0,
+		"heavy_poise": 68.0,
+		"reach": 1.95,
+		"speed": 0.76,
+		"stamina_light": 24.0,
+		"stamina_heavy": 38.0,
+		"two_hand_bonus": 1.30,
+		"desc": "Massive two-handed iron claymore. Slow swings, devastating reach & cleave.",
+	},
+	"halberd": {
+		"id": "halberd",
+		"name": "Rampart Halberd",
+		"mesh_idx": 2,
+		"weight": 7.0,
+		"light_dmg": 28.0,
+		"heavy_dmg": 50.0,
+		"light_poise": 24.0,
+		"heavy_poise": 48.0,
+		"reach": 2.25,
+		"speed": 0.86,
+		"stamina_light": 20.0,
+		"stamina_heavy": 34.0,
+		"two_hand_bonus": 1.25,
+		"desc": "Longest reach in the garrison. Keeps risen blades at bay.",
+	},
+	"warhammer": {
+		"id": "warhammer",
+		"name": "Ash-Breaker Warhammer",
+		"mesh_idx": 3,
+		"weight": 8.5,
+		"light_dmg": 30.0,
+		"heavy_dmg": 58.0,
+		"light_poise": 46.0,
+		"heavy_poise": 84.0,
+		"reach": 1.55,
+		"speed": 0.80,
+		"stamina_light": 22.0,
+		"stamina_heavy": 36.0,
+		"two_hand_bonus": 1.28,
+		"desc": "Brutal flanged hammer. Shatters enemy poise for rapid Ripostes.",
+	},
+}
 
-# Character Creator Profile (applied live to Hero ModelRig, HUD, and starting bonuses)
+const WEAPON_ORDER: Array[String] = ["broadsword", "greatsword", "halberd", "warhammer"]
+
+const ARMOR_TIERS: Array[Dictionary] = [
+	{"name": "Light Brigandine", "weight": 4.5, "defense": 0.00, "desc": "Featherweight leather. Ideal for Light Rolls."},
+	{"name": "Medium Chainmail", "weight": 7.0, "defense": 0.10, "desc": "Balanced iron links (-10% incoming damage)."},
+	{"name": "Heavy Garrison Plate", "weight": 10.0, "defense": 0.20, "desc": "Thick war-plate (-20% incoming damage, heavy load)."},
+]
+
+const SHIELD_WEIGHT := 4.5
+
+# --- Branching Skill Tree (3 branches × 3 tiers = 9 nodes) ---
+const SKILL_NODES: Array[Dictionary] = [
+	# Bastion Branch
+	{"id": "iron_flesh", "branch": "Bastion", "tier": 1, "req": "", "name": "Iron Flesh", "desc": "+25 Max HP."},
+	{"id": "tower_guard", "branch": "Bastion", "tier": 2, "req": "iron_flesh", "name": "Tower Guard", "desc": "-25% Stamina drain when blocking."},
+	{"id": "extra_flask", "branch": "Bastion", "tier": 3, "req": "tower_guard", "name": "Apothecary's Vow", "desc": "+1 Max Healing Flask & +15% heal potency."},
+	# Executioner Branch
+	{"id": "heavy_grip", "branch": "Executioner", "tier": 1, "req": "", "name": "Siege Grip", "desc": "+12% Melee Attack Damage."},
+	{"id": "crushing_blows", "branch": "Executioner", "tier": 2, "req": "heavy_grip", "name": "Shattering Strikes", "desc": "+35% Poise Damage on all swings."},
+	{"id": "executioner_edge", "branch": "Executioner", "tier": 3, "req": "crushing_blows", "name": "Executioner's Edge", "desc": "+35% Riposte & Plunging Attack Damage."},
+	# Skirmisher Branch
+	{"id": "fleet_foot", "branch": "Skirmisher", "tier": 1, "req": "", "name": "Fleet Foot", "desc": "+20 Max Stamina & +15% Stamina Regen."},
+	{"id": "pack_mule", "branch": "Skirmisher", "tier": 2, "req": "fleet_foot", "name": "Marching Harness", "desc": "+6.0 Max Equip Load for faster rolls."},
+	{"id": "ash_reaper", "branch": "Skirmisher", "tier": 3, "req": "pack_mule", "name": "Ash Reaper", "desc": "+25% Soul-Ash gained & +0.05s Parry Window."},
+]
+
+# --- Character Creator Customization Palettes ---
 const ORIGINS: Array[Dictionary] = [
 	{"name": "Iron Vanguard", "desc": "Frontline breach-fighters who held the border walls through seven winters of war."},
 	{"name": "Siege-Breaker", "desc": "Fortress sappers and heavy infantry who outlived the last artillery lines."},
@@ -36,7 +164,7 @@ const ORIGINS: Array[Dictionary] = [
 ]
 
 const KEEPSAKES: Array[Dictionary] = [
-	{"id": "amber_idol", "name": "Warden's Flask", "desc": "+1 Starting Healing Flask (5 total)."},
+	{"id": "amber_idol", "name": "Warden's Flask", "desc": "+1 Starting Healing Flask."},
 	{"id": "salt_pouch", "name": "Soldier's Ash-Pouch", "desc": "Begin with +150 Soul-Ash for an early level-up."},
 	{"id": "grasping_ring", "name": "Plundered Signet", "desc": "+20% bonus Soul-Ash gained from slain foes."},
 ]
@@ -88,9 +216,30 @@ const VOICE_PITCHES: Array[Dictionary] = [
 	{"name": "Sharp", "pitch": 1.14},
 ]
 
+# --- Active Run State ---
+var salt: int = 0
+var level: int = 1
+var vitality: int = 2
+var endurance: int = 2
+var strength: int = 1
+var skill_points: int = 1
+var max_flasks: int = 4
+var current_flasks: int = 4
+var salt_gain_multiplier: float = 1.0
+
+# Inventory & Loadout
+var unlocked_weapons: Array[String] = ["broadsword"]
+var equipped_weapon_id: String = "broadsword"
+var shield_equipped: bool = true
+var armor_tier_idx: int = 2
+var two_handing: bool = false
+var unlocked_skills: Array[String] = []
+var opened_chests: Array[String] = []
+
 var character_profile: Dictionary = {
 	"name": "Unbound",
-	"class_name": "Garrison Knight (Sword & Shield)",
+	"class_idx": 0,
+	"class_name": "Garrison Knight",
 	"origin_idx": 0,
 	"keepsake_idx": 0,
 	"hair_style_idx": 0,
@@ -106,9 +255,123 @@ var character_profile: Dictionary = {
 var spawn_position: Vector3 = Vector3(0.0, 0.2, 0.0)
 var shortcut_unlocked: bool = false
 var boss_is_dead: bool = false
-
-# Dropped Salt Echo reference (only one active at a time, classic Soulslike rule)
 var active_salt_echo: Node3D = null
+
+
+func get_class_data(idx: int = -1) -> Dictionary:
+	var c_idx := idx if idx >= 0 else int(character_profile.get("class_idx", 0))
+	return CLASSES[clampi(c_idx, 0, CLASSES.size() - 1)]
+
+
+func get_weapon_data(weapon_id: String = "") -> Dictionary:
+	var id := weapon_id if weapon_id != "" else equipped_weapon_id
+	if WEAPONS.has(id):
+		return WEAPONS[id]
+	return WEAPONS["broadsword"]
+
+
+func get_armor_data() -> Dictionary:
+	return ARMOR_TIERS[clampi(armor_tier_idx, 0, ARMOR_TIERS.size() - 1)]
+
+
+func has_skill(skill_id: String) -> bool:
+	return skill_id in unlocked_skills
+
+
+func can_unlock_skill(skill_id: String) -> bool:
+	if skill_points <= 0 or has_skill(skill_id):
+		return false
+	for node in SKILL_NODES:
+		if String(node["id"]) == skill_id:
+			var req := String(node["req"])
+			return req == "" or has_skill(req)
+	return false
+
+
+func try_unlock_skill(skill_id: String) -> bool:
+	if not can_unlock_skill(skill_id):
+		return false
+	skill_points -= 1
+	unlocked_skills.append(skill_id)
+	if skill_id == "extra_flask":
+		max_flasks += 1
+		current_flasks = mini(max_flasks, current_flasks + 1)
+		flasks_changed.emit(current_flasks, max_flasks)
+	SoundManager.play("skill_unlock", -2.0, 1.0, 0.02)
+	skills_changed.emit()
+	stats_changed.emit()
+	equipment_changed.emit()
+	return true
+
+
+func unlock_weapon(weapon_id: String) -> bool:
+	if not WEAPONS.has(weapon_id):
+		return false
+	if weapon_id in unlocked_weapons:
+		return false
+	unlocked_weapons.append(weapon_id)
+	equipment_changed.emit()
+	return true
+
+
+func equip_weapon(weapon_id: String) -> void:
+	if weapon_id not in unlocked_weapons or not WEAPONS.has(weapon_id):
+		return
+	equipped_weapon_id = weapon_id
+	SoundManager.play("stance_shift", -4.0)
+	equipment_changed.emit()
+
+
+func set_shield_equipped(enabled: bool) -> void:
+	shield_equipped = enabled
+	if not enabled:
+		two_handing = true
+	SoundManager.play("stance_shift", -4.5, 0.92)
+	equipment_changed.emit()
+
+
+func set_armor_tier(idx: int) -> void:
+	armor_tier_idx = clampi(idx, 0, ARMOR_TIERS.size() - 1)
+	SoundManager.play("stance_shift", -5.0, 0.85)
+	equipment_changed.emit()
+
+
+func toggle_two_handing() -> bool:
+	two_handing = not two_handing
+	SoundManager.play("stance_shift", -3.5, 1.08 if two_handing else 0.94)
+	equipment_changed.emit()
+	return two_handing
+
+
+func get_current_equip_load() -> float:
+	var w := float(get_weapon_data()["weight"])
+	var s := SHIELD_WEIGHT if shield_equipped else 0.0
+	var a := float(get_armor_data()["weight"])
+	return w + s + a
+
+
+func get_max_equip_load() -> float:
+	var base := 22.0 + float(endurance - 1) * 3.0
+	if has_skill("pack_mule"):
+		base += 6.0
+	return base
+
+
+func get_equip_load_ratio() -> float:
+	return get_current_equip_load() / max(1.0, get_max_equip_load())
+
+
+func get_roll_tier() -> String:
+	var r := get_equip_load_ratio()
+	if r < 0.42:
+		return "LIGHT"
+	elif r <= 0.75:
+		return "MID"
+	return "HEAVY"
+
+
+func get_armor_damage_reduction() -> float:
+	return float(get_armor_data()["defense"])
 
 
 func get_voice_pitch() -> float:
@@ -122,20 +385,35 @@ func get_character_name() -> String:
 
 
 func reset_run() -> void:
+	var cls := get_class_data()
+	character_profile["class_name"] = String(cls["name"])
+
 	level = 1
-	vitality = 1
-	endurance = 1
-	strength = 1
-	max_flasks = 4
+	vitality = int(cls["vit"])
+	endurance = int(cls["end"])
+	strength = int(cls["str"])
+	skill_points = 1
+	max_flasks = int(cls["flasks"])
 	salt = 0
 	salt_gain_multiplier = 1.0
+
+	var start_weapon := String(cls["weapon"])
+	unlocked_weapons = [start_weapon]
+	if start_weapon != "broadsword":
+		unlocked_weapons.append("broadsword")
+	equipped_weapon_id = start_weapon
+	shield_equipped = bool(cls["shield"])
+	armor_tier_idx = int(cls["armor_tier"])
+	two_handing = not shield_equipped
+	unlocked_skills = []
+	opened_chests = []
 
 	# Apply selected starting keepsake bonus
 	var k_idx := clampi(int(character_profile.get("keepsake_idx", 0)), 0, KEEPSAKES.size() - 1)
 	var keepsake_id := String(KEEPSAKES[k_idx]["id"])
 	match keepsake_id:
 		"amber_idol":
-			max_flasks = 5
+			max_flasks += 1
 		"salt_pouch":
 			salt = 150
 		"grasping_ring":
@@ -149,18 +427,42 @@ func reset_run() -> void:
 	salt_changed.emit(salt)
 	flasks_changed.emit(current_flasks, max_flasks)
 	stats_changed.emit()
+	equipment_changed.emit()
+	skills_changed.emit()
 
 
 func get_max_hp() -> float:
-	return 100.0 + float(vitality - 1) * 20.0
+	var base := 100.0 + float(vitality - 1) * 20.0
+	if has_skill("iron_flesh"):
+		base += 25.0
+	return base
 
 
 func get_max_stamina() -> float:
-	return 100.0 + float(endurance - 1) * 15.0
+	var base := 100.0 + float(endurance - 1) * 15.0
+	if has_skill("fleet_foot"):
+		base += 20.0
+	return base
 
 
 func get_attack_multiplier() -> float:
-	return 1.0 + float(strength - 1) * 0.15
+	var mult := 1.0 + float(strength - 1) * 0.14
+	if has_skill("heavy_grip"):
+		mult *= 1.12
+	if two_handing:
+		mult *= float(get_weapon_data()["two_hand_bonus"])
+	return mult
+
+
+func get_poise_multiplier() -> float:
+	var mult := 1.35 if two_handing else 1.0
+	if has_skill("crushing_blows"):
+		mult *= 1.35
+	return mult
+
+
+func get_crit_multiplier() -> float:
+	return 1.35 if has_skill("executioner_edge") else 1.0
 
 
 func get_level_up_cost() -> int:
@@ -170,7 +472,10 @@ func get_level_up_cost() -> int:
 func add_salt(amount: int, apply_keepsake_bonus: bool = true) -> void:
 	if amount <= 0:
 		return
-	var gained := int(round(float(amount) * (salt_gain_multiplier if apply_keepsake_bonus else 1.0)))
+	var mult := salt_gain_multiplier if apply_keepsake_bonus else 1.0
+	if apply_keepsake_bonus and has_skill("ash_reaper"):
+		mult += 0.25
+	var gained := int(round(float(amount) * mult))
 	salt += gained
 	salt_changed.emit(salt)
 
@@ -182,6 +487,7 @@ func try_level_up(stat_name: String) -> bool:
 
 	salt -= cost
 	level += 1
+	skill_points += 1
 	match stat_name:
 		"vitality":
 			vitality += 1
@@ -194,6 +500,8 @@ func try_level_up(stat_name: String) -> bool:
 
 	salt_changed.emit(salt)
 	stats_changed.emit()
+	skills_changed.emit()
+	equipment_changed.emit()
 	SoundManager.play("level_up", -2.0, 1.0, 0.02)
 	return true
 
@@ -219,7 +527,6 @@ func rest_at_sanctuary(sanctuary_pos: Vector3) -> void:
 
 
 func handle_player_death(death_position: Vector3, world_parent: Node) -> void:
-	# Drop all carried Soul-Ash at the death site (replacing any older unrecovered remnant)
 	if is_instance_valid(active_salt_echo):
 		active_salt_echo.queue_free()
 		active_salt_echo = null
@@ -237,11 +544,13 @@ func handle_player_death(death_position: Vector3, world_parent: Node) -> void:
 
 
 func trigger_hitstop(duration: float = 0.055, time_scale: float = 0.08) -> void:
-	## Brief freeze-frame on heavy hits or parries to make combat feel weighty.
 	if not SettingsManager.hitstop_enabled:
 		return
+	var scaled_dur := duration * SettingsManager.hitstop_scale
+	if scaled_dur <= 0.005:
+		return
 	Engine.time_scale = time_scale
-	await get_tree().create_timer(duration, true, false, true).timeout
+	await get_tree().create_timer(scaled_dur, true, false, true).timeout
 	Engine.time_scale = 1.0
 
 

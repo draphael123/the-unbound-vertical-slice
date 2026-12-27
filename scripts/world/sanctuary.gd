@@ -24,7 +24,7 @@ func _process(delta: float) -> void:
 
 
 func get_prompt_text() -> String:
-	return "[E] Rest & Level Up at Watch-Holdout"
+	return "[%s] Rest, Level Up & Skill Tree at Watch-Holdout" % SettingsManager.get_prompt_label("interact")
 
 
 func interact(player: Player) -> void:

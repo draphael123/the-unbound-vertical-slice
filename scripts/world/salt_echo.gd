@@ -19,7 +19,7 @@ func _process(delta: float) -> void:
 
 
 func get_prompt_text() -> String:
-	return "[E] Reclaim %d Soul-Ash" % stored_salt
+	return "[%s] Reclaim %d Soul-Ash" % [SettingsManager.get_prompt_label("interact"), stored_salt]
 
 
 func interact(_player: Player) -> void:

@@ -33,7 +33,7 @@ func get_prompt_text() -> String:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player != null and player.global_position.x > global_position.x:
 		return ""
-	return "[E] Cross the Necromantic Mist"
+	return "[%s] Cross the Necromantic Mist" % SettingsManager.get_prompt_label("interact")
 
 
 func interact(player: Player) -> void:

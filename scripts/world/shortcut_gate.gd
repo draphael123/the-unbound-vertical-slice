@@ -33,7 +33,7 @@ func get_prompt_text() -> String:
 		return ""
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player != null and player.global_position.x > global_position.x:
-		return "[E] Pull Lever — Open Shortcut Gate"
+		return "[%s] Pull Lever — Open Shortcut Gate" % SettingsManager.get_prompt_label("interact")
 	return "Iron Portcullis — Does not open from this side"
 
 

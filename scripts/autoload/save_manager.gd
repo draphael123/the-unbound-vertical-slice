@@ -15,6 +15,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameState.sanctuary_rested.connect(_on_auto_save_event)
 	GameState.stats_changed.connect(_on_auto_save_event)
+	GameState.equipment_changed.connect(_on_auto_save_event)
+	GameState.skills_changed.connect(_on_auto_save_event)
 	GameState.boss_defeated.connect(func(_n): _on_auto_save_event())
 
 
@@ -70,12 +72,13 @@ func get_slot_summary(slot_id: int) -> Dictionary:
 		return {"exists": false, "slot_id": slot_id}
 
 	var profile: Dictionary = data.get("character_profile", {})
-	var origin_idx := clampi(int(profile.get("origin_idx", 0)), 0, GameState.ORIGINS.size() - 1)
+	var class_idx := clampi(int(profile.get("class_idx", 0)), 0, GameState.CLASSES.size() - 1)
+	var cls_name := String(GameState.CLASSES[class_idx]["name"])
 	return {
 		"exists": true,
 		"slot_id": slot_id,
 		"name": String(profile.get("name", "Unbound")),
-		"regiment": String(GameState.ORIGINS[origin_idx]["name"]),
+		"regiment": cls_name,
 		"level": int(data.get("level", 1)),
 		"salt": int(data.get("salt", 0)),
 		"shortcut_unlocked": bool(data.get("shortcut_unlocked", false)),
@@ -106,7 +109,7 @@ func save_current_slot(play_chime: bool = false) -> void:
 	]
 
 	var payload := {
-		"version": 1,
+		"version": 2,
 		"slot_id": active_slot,
 		"saved_unix": int(Time.get_unix_time_from_system()),
 		"saved_at": saved_label,
@@ -117,9 +120,17 @@ func save_current_slot(play_chime: bool = false) -> void:
 		"vitality": GameState.vitality,
 		"endurance": GameState.endurance,
 		"strength": GameState.strength,
+		"skill_points": GameState.skill_points,
 		"max_flasks": GameState.max_flasks,
 		"current_flasks": GameState.current_flasks,
 		"salt_gain_multiplier": GameState.salt_gain_multiplier,
+		"unlocked_weapons": GameState.unlocked_weapons.duplicate(),
+		"equipped_weapon_id": GameState.equipped_weapon_id,
+		"shield_equipped": GameState.shield_equipped,
+		"armor_tier_idx": GameState.armor_tier_idx,
+		"two_handing": GameState.two_handing,
+		"unlocked_skills": GameState.unlocked_skills.duplicate(),
+		"opened_chests": GameState.opened_chests.duplicate(),
 		"spawn_x": GameState.spawn_position.x,
 		"spawn_y": GameState.spawn_position.y,
 		"shortcut_unlocked": GameState.shortcut_unlocked,
@@ -160,12 +171,37 @@ func load_slot(slot_id: int) -> bool:
 
 	GameState.level = maxi(1, int(data.get("level", 1)))
 	GameState.salt = maxi(0, int(data.get("salt", 0)))
-	GameState.vitality = maxi(1, int(data.get("vitality", 1)))
-	GameState.endurance = maxi(1, int(data.get("endurance", 1)))
+	GameState.vitality = maxi(1, int(data.get("vitality", 2)))
+	GameState.endurance = maxi(1, int(data.get("endurance", 2)))
 	GameState.strength = maxi(1, int(data.get("strength", 1)))
+	GameState.skill_points = maxi(0, int(data.get("skill_points", 1)))
 	GameState.max_flasks = maxi(1, int(data.get("max_flasks", 4)))
 	GameState.current_flasks = clampi(int(data.get("current_flasks", GameState.max_flasks)), 0, GameState.max_flasks)
 	GameState.salt_gain_multiplier = float(data.get("salt_gain_multiplier", 1.0))
+
+	var uw: Array[String] = []
+	for item in data.get("unlocked_weapons", ["broadsword"]):
+		uw.append(String(item))
+	if uw.is_empty():
+		uw.append("broadsword")
+	GameState.unlocked_weapons = uw
+	GameState.equipped_weapon_id = String(data.get("equipped_weapon_id", uw[0]))
+	if GameState.equipped_weapon_id not in GameState.unlocked_weapons:
+		GameState.equipped_weapon_id = uw[0]
+	GameState.shield_equipped = bool(data.get("shield_equipped", true))
+	GameState.armor_tier_idx = clampi(int(data.get("armor_tier_idx", 2)), 0, GameState.ARMOR_TIERS.size() - 1)
+	GameState.two_handing = bool(data.get("two_handing", false))
+
+	var us: Array[String] = []
+	for sk in data.get("unlocked_skills", []):
+		us.append(String(sk))
+	GameState.unlocked_skills = us
+
+	var oc: Array[String] = []
+	for ch in data.get("opened_chests", []):
+		oc.append(String(ch))
+	GameState.opened_chests = oc
+
 	GameState.spawn_position = Vector3(float(data.get("spawn_x", 0.0)), float(data.get("spawn_y", 0.2)), 0.0)
 	GameState.shortcut_unlocked = bool(data.get("shortcut_unlocked", false))
 	GameState.boss_is_dead = bool(data.get("boss_is_dead", false))
@@ -174,6 +210,8 @@ func load_slot(slot_id: int) -> bool:
 	GameState.salt_changed.emit(GameState.salt)
 	GameState.flasks_changed.emit(GameState.current_flasks, GameState.max_flasks)
 	GameState.stats_changed.emit()
+	GameState.equipment_changed.emit()
+	GameState.skills_changed.emit()
 
 	in_active_game = true
 	return true

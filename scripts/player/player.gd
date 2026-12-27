@@ -1,7 +1,10 @@
 class_name Player
 extends CharacterBody3D
-## 2.5D Soulslike Hero controller (Sword & Shield).
-## Locked to the Z = 0 gameplay plane. Uses ModelRig so you can drop in hero.glb anytime.
+## 2.5D Soulslike Hero controller with:
+## - 4 Swappable Weapons (Broadsword, Greatsword, Halberd, Warhammer) with dynamic reach & moveset timing
+## - Equip Load Roll Tiers (Light / Mid / Heavy Roll)
+## - Two-Handing Stance Toggle (1H Shield Guard vs 2H Heavy Damage & Poise)
+## - Air / Plunging Attacks, Dedicated Riposte Finishers on Staggered Foes, and Gamepad Rumble!
 
 signal stamina_changed(current: float, maximum: float)
 signal parry_succeeded()
@@ -10,6 +13,8 @@ enum State {
 	LOCOMOTION,
 	ROLL,
 	ATTACK,
+	PLUNGE,
+	RIPOSTE,
 	HEAL,
 	HURT,
 	DEAD,
@@ -30,7 +35,6 @@ enum State {
 @export var roll_duration: float = 0.36
 @export var roll_iframes: float = 0.27
 @export var roll_stamina_cost: float = 22.0
-@export var parry_window: float = 0.20
 
 @onready var health: HealthComponent = $HealthComponent
 @onready var visual_pivot: Node3D = $VisualPivot
@@ -40,7 +44,7 @@ enum State {
 @onready var interact_area: Area3D = $InteractArea
 
 var state: State = State.LOCOMOTION
-var facing: int = 1  # +1 = right (+X), -1 = left (-X)
+var facing: int = 1
 var max_stamina: float = 100.0
 var current_stamina: float = 100.0
 var is_blocking: bool = false
@@ -53,12 +57,19 @@ var _menu_grace_timer: float = 0.0
 var _footstep_timer: float = 0.0
 var _was_on_floor: bool = true
 var _state_timer: float = 0.0
+var _roll_active_duration: float = 0.36
+var _roll_active_iframes: float = 0.27
+var _roll_active_speed: float = 10.5
+var _roll_is_heavy: bool = false
 var _parry_timer: float = 0.0
 var _combo_step: int = 0
 var _combo_reset_timer: float = 0.0
 var _attack_buffered: String = ""
-var _attack_stage: String = ""  # "windup", "active", "recovery"
+var _attack_stage: String = ""
 var _attack_is_heavy: bool = false
+var _plunge_impacted: bool = false
+var _riposte_target: EnemyBase = null
+var _riposte_struck: bool = false
 var _heal_applied: bool = false
 var _nearby_interactables: Array[Node] = []
 
@@ -66,7 +77,6 @@ var _nearby_interactables: Array[Node] = []
 func set_in_menu(active: bool) -> void:
 	is_in_menu = active
 	if not active:
-		# Prevent the click that closed a menu from triggering an immediate sword swing!
 		_menu_grace_timer = 0.20
 
 
@@ -85,13 +95,26 @@ func _ready() -> void:
 	interact_area.area_exited.connect(_on_interact_area_exited)
 
 	GameState.stats_changed.connect(_sync_stats_from_game_state)
+	GameState.equipment_changed.connect(_sync_weapon_hitbox)
 	GameState.sanctuary_rested.connect(_on_sanctuary_rested)
 
 	_sync_stats_from_game_state()
+	_sync_weapon_hitbox()
 	health.reset_full()
 	current_stamina = max_stamina
 	stamina_changed.emit(current_stamina, max_stamina)
 	global_position = Vector3(GameState.spawn_position.x, GameState.spawn_position.y, 0.0)
+
+
+func _sync_weapon_hitbox() -> void:
+	var w := GameState.get_weapon_data()
+	var reach := float(w.get("reach", 1.45))
+	var shape_node := weapon_hitbox.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape_node != null and shape_node.shape is BoxShape3D:
+		var box := (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
+		box.size = Vector3(reach, 1.25, 1.35)
+		shape_node.shape = box
+		shape_node.position = Vector3(reach * 0.55 + 0.25, 1.05, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -102,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= gravity * delta
 		move_and_slide()
-		model_rig.play_anim("Idle")
+		model_rig.play_anim("Idle_TwoHand" if GameState.two_handing else "Idle")
 		return
 
 	if _menu_grace_timer > 0.0:
@@ -111,10 +134,9 @@ func _physics_process(delta: float) -> void:
 	_update_timers(delta)
 	_update_interact_prompt()
 
-	# Gravity & landing detection
 	var on_floor_now := is_on_floor()
-	if on_floor_now and not _was_on_floor and velocity.y <= -4.5:
-		SoundManager.play("land_stone", -4.5)
+	if on_floor_now and not _was_on_floor and velocity.y <= -4.5 and state != State.PLUNGE:
+		_play_footstep("land_stone", -4.5)
 	_was_on_floor = on_floor_now
 
 	if not on_floor_now:
@@ -129,6 +151,10 @@ func _physics_process(delta: float) -> void:
 			_process_roll(delta)
 		State.ATTACK:
 			_process_attack(delta)
+		State.PLUNGE:
+			_process_plunge(delta)
+		State.RIPOSTE:
+			_process_riposte(delta)
 		State.HEAL:
 			_process_heal(delta)
 		State.HURT:
@@ -138,6 +164,13 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	global_position.z = 0.0
+
+
+func _play_footstep(sfx_name: String, base_db: float) -> void:
+	var vol := SettingsManager.footstep_volume
+	if vol <= 0.01:
+		return
+	SoundManager.play(sfx_name, base_db + linear_to_db(vol))
 
 
 func _update_timers(delta: float) -> void:
@@ -152,22 +185,32 @@ func _update_timers(delta: float) -> void:
 		if _combo_reset_timer <= 0.0:
 			_combo_step = 0
 
-	# Stamina regeneration
 	if _stamina_delay_timer > 0.0:
 		_stamina_delay_timer -= delta
 	elif state == State.LOCOMOTION and current_stamina < max_stamina:
-		var rate := stamina_regen_rate * (0.35 if is_blocking else 1.0)
+		var regen_mult := 1.15 if GameState.has_skill("fleet_foot") else 1.0
+		var rate := stamina_regen_rate * regen_mult * (0.35 if is_blocking else 1.0)
 		current_stamina = min(max_stamina, current_stamina + rate * delta)
 		stamina_changed.emit(current_stamina, max_stamina)
 
 
 func _process_locomotion(delta: float) -> void:
-	# Interaction check (Watch-Holdout, Lever, Mist, Soul-Ash)
+	# Interaction check (Watch-Holdout, Lever, Mist, Loot Chest, Soul-Ash)
 	if _menu_grace_timer <= 0.0 and Input.is_action_just_pressed("interact"):
 		var target := _get_closest_interactable()
 		if target != null and target.has_method("interact"):
 			target.interact(self)
 			return
+
+	# Two-Handing Stance Toggle
+	if _menu_grace_timer <= 0.0 and Input.is_action_just_pressed("toggle_two_hand"):
+		var now_2h := GameState.toggle_two_handing()
+		VFXManager.spawn_damage_number(
+			global_position + Vector3(0.0, 0.4, 0.0),
+			"TWO-HAND STANCE" if now_2h else "ONE-HAND + SHIELD",
+			Color(0.95, 0.84, 0.50),
+			false
+		)
 
 	# Block & Timed Parry
 	if _menu_grace_timer <= 0.0 and Input.is_action_just_pressed("block"):
@@ -180,21 +223,38 @@ func _process_locomotion(delta: float) -> void:
 	else:
 		is_blocking = false
 
-	# Action triggers (Roll, Heal, Light/Heavy Attack)
+	# Action triggers (Roll, Heal, Riposte, Air Plunge, Light/Heavy Attack)
 	if _menu_grace_timer <= 0.0:
-		if Input.is_action_just_pressed("dodge") and is_on_floor() and _consume_stamina(roll_stamina_cost):
-			_start_roll()
-			return
+		if Input.is_action_just_pressed("dodge") and is_on_floor():
+			var roll_cost := _get_roll_stamina_cost()
+			if _consume_stamina(roll_cost):
+				_start_roll()
+				return
 		if Input.is_action_just_pressed("heal") and is_on_floor() and GameState.current_flasks > 0:
 			_start_heal()
 			return
-		if Input.is_action_just_pressed("attack_heavy"):
-			if _consume_stamina(30.0):
-				_start_attack(true)
+
+		var pressed_heavy := Input.is_action_just_pressed("attack_heavy")
+		var pressed_light := Input.is_action_just_pressed("attack_light")
+		if pressed_light or pressed_heavy:
+			# 1. Plunging Attack if airborne!
+			if not is_on_floor():
+				var w_air := GameState.get_weapon_data()
+				if _consume_stamina(float(w_air["stamina_light"])):
+					_start_plunge()
+					return
+
+			# 2. Dedicated Riposte Finisher if a staggered/parried enemy is right in front!
+			var riposte_enemy := _find_riposte_target()
+			if riposte_enemy != null:
+				_start_riposte(riposte_enemy)
 				return
-		if Input.is_action_just_pressed("attack_light"):
-			if _consume_stamina(16.0):
-				_start_attack(false)
+
+			# 3. Standard Weapon Light or Heavy Attack
+			var w := GameState.get_weapon_data()
+			var stam_cost := float(w["stamina_heavy"] if pressed_heavy else w["stamina_light"])
+			if _consume_stamina(stam_cost):
+				_start_attack(pressed_heavy)
 				return
 
 	# Horizontal movement
@@ -207,7 +267,7 @@ func _process_locomotion(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 48.0 * delta)
 
-	# Jump with coyote time, jump buffering, and variable jump height!
+	# Jump with coyote time, jump buffering, and variable jump height
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_timer = jump_buffer_time
 	if Input.is_action_just_released("jump") and velocity.y > 4.2:
@@ -220,7 +280,7 @@ func _process_locomotion(delta: float) -> void:
 		is_blocking = false
 		SoundManager.play("jump", -6.0)
 
-	# Animations & rhythmic armored stone footsteps
+	# Animations & footsteps
 	if not is_on_floor():
 		model_rig.play_anim("Jump")
 		_footstep_timer = 0.05
@@ -233,36 +293,171 @@ func _process_locomotion(delta: float) -> void:
 		_footstep_timer -= delta
 		if _footstep_timer <= 0.0:
 			_footstep_timer = 0.30
-			SoundManager.play("footstep_stone", -8.5)
+			_play_footstep("footstep_stone", -8.5)
 	else:
-		model_rig.play_anim("Idle")
+		model_rig.play_anim("Idle_TwoHand" if GameState.two_handing else "Idle")
 		_footstep_timer = 0.08
+
+
+func _get_roll_stamina_cost() -> float:
+	match GameState.get_roll_tier():
+		"LIGHT":
+			return roll_stamina_cost * 0.85
+		"HEAVY":
+			return roll_stamina_cost * 1.25
+		_:
+			return roll_stamina_cost
 
 
 func _start_roll() -> void:
 	is_blocking = false
 	state = State.ROLL
-	_state_timer = roll_duration
+
+	var tier := GameState.get_roll_tier()
+	_roll_is_heavy = (tier == "HEAVY")
+	match tier:
+		"LIGHT":
+			_roll_active_duration = 0.31
+			_roll_active_iframes = 0.30
+			_roll_active_speed = roll_speed * 1.18
+		"HEAVY":
+			_roll_active_duration = 0.48
+			_roll_active_iframes = 0.21
+			_roll_active_speed = roll_speed * 0.72
+		_:
+			_roll_active_duration = roll_duration
+			_roll_active_iframes = roll_iframes
+			_roll_active_speed = roll_speed
+
+	_state_timer = _roll_active_duration
 	health.is_invulnerable = true
 
 	var input_dir := Input.get_axis("move_left", "move_right")
 	if absf(input_dir) > 0.1:
 		_set_facing(1 if input_dir > 0.0 else -1)
-	velocity.x = float(facing) * roll_speed
-	model_rig.play_anim("Roll", 1.0, true)
-	SoundManager.play("dodge_roll", -5.0)
+	velocity.x = float(facing) * _roll_active_speed
+	model_rig.play_anim("Roll", 1.18 if tier == "LIGHT" else (0.76 if tier == "HEAVY" else 1.0), true)
+	SoundManager.play("dodge_roll", -5.0, 1.12 if tier == "LIGHT" else (0.82 if tier == "HEAVY" else 1.0))
 
 
 func _process_roll(delta: float) -> void:
 	_state_timer -= delta
-	var elapsed := roll_duration - _state_timer
-	if elapsed >= roll_iframes:
+	var elapsed := _roll_active_duration - _state_timer
+	if elapsed >= _roll_active_iframes:
 		health.is_invulnerable = false
-	velocity.x = move_toward(velocity.x, float(facing) * roll_speed * 0.55, 16.0 * delta)
+	velocity.x = move_toward(velocity.x, float(facing) * _roll_active_speed * 0.55, 16.0 * delta)
 
 	if _state_timer <= 0.0:
 		health.is_invulnerable = false
+		if _roll_is_heavy:
+			_play_footstep("land_stone", -3.0)
+			GameState.request_camera_shake(0.10, 0.08)
 		state = State.LOCOMOTION
+
+
+func _try_auto_face_enemy() -> void:
+	if not SettingsManager.auto_face_target:
+		return
+	var best_dx := 4.5
+	var best_dir := 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if node is EnemyBase and not (node as EnemyBase).is_dead:
+			var dx := (node as Node3D).global_position.x - global_position.x
+			var dy := absf((node as Node3D).global_position.y - global_position.y)
+			if dy < 2.2 and absf(dx) < best_dx:
+				best_dx = absf(dx)
+				best_dir = 1 if dx >= 0.0 else -1
+	if best_dir != 0:
+		_set_facing(best_dir)
+
+
+func _find_riposte_target() -> EnemyBase:
+	var best: EnemyBase = null
+	var best_dist := 2.45
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if node is EnemyBase:
+			var enemy := node as EnemyBase
+			if not enemy.is_dead and enemy.is_staggered:
+				var d := global_position.distance_to(enemy.global_position)
+				if d <= best_dist:
+					best_dist = d
+					best = enemy
+	return best
+
+
+func _start_riposte(target: EnemyBase) -> void:
+	is_blocking = false
+	state = State.RIPOSTE
+	_riposte_target = target
+	_riposte_struck = false
+	_state_timer = 0.56
+	health.is_invulnerable = true
+
+	var dx := target.global_position.x - global_position.x
+	if absf(dx) > 0.05:
+		_set_facing(1 if dx > 0.0 else -1)
+	velocity.x = float(facing) * 4.5
+	model_rig.play_anim("AttackRiposte", 1.0, true)
+	model_rig.flash_hit(Color(1.0, 0.90, 0.42), 0.16)
+	SoundManager.play("sword_heavy", -2.5, 1.15)
+
+
+func _process_riposte(delta: float) -> void:
+	_state_timer -= delta
+	velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+
+	if not _riposte_struck and _state_timer <= 0.34:
+		_riposte_struck = true
+		if is_instance_valid(_riposte_target) and not _riposte_target.is_dead:
+			var w := GameState.get_weapon_data()
+			var base_dmg := float(w["heavy_dmg"]) * GameState.get_attack_multiplier() * 1.95 * GameState.get_crit_multiplier()
+			_riposte_target.receive_riposte(base_dmg, float(facing))
+			SoundManager.play("riposte_crit", 0.0, 1.0, 0.02)
+			VFXManager.spawn_parry_ring(_riposte_target.global_position + Vector3(0.0, 1.15, 0.0))
+			VFXManager.spawn_slash_arc(global_position, facing, true, Color(1.0, 0.88, 0.36))
+			GameState.trigger_hitstop(0.11, 0.05)
+			GameState.request_camera_shake(0.45, 0.28)
+			SettingsManager.trigger_rumble(0.7, 1.0, 0.26)
+
+	if _state_timer <= 0.0:
+		health.is_invulnerable = false
+		_riposte_target = null
+		state = State.LOCOMOTION
+
+
+func _start_plunge() -> void:
+	is_blocking = false
+	state = State.PLUNGE
+	_plunge_impacted = false
+	_state_timer = 0.90
+	var w := GameState.get_weapon_data()
+	var dmg := float(w["heavy_dmg"]) * 1.25 * GameState.get_attack_multiplier() * GameState.get_crit_multiplier()
+	var poise := float(w["heavy_poise"]) * 1.35 * GameState.get_poise_multiplier()
+	weapon_hitbox.configure(dmg, poise, 9.5, false)
+	weapon_hitbox.set_active(true)
+	velocity.x = float(facing) * 2.8
+	velocity.y = minf(velocity.y, -14.5)
+	model_rig.play_anim("AttackPlunge", 1.0, true)
+	SoundManager.play("sword_heavy", -2.5, 1.10)
+
+
+func _process_plunge(delta: float) -> void:
+	_state_timer -= delta
+	if not _plunge_impacted:
+		velocity.y -= gravity * 0.65 * delta
+		if is_on_floor() or _state_timer <= 0.25:
+			_plunge_impacted = true
+			_state_timer = 0.28
+			velocity.x = 0.0
+			weapon_hitbox.set_active(false)
+			_play_footstep("land_stone", -1.5)
+			VFXManager.spawn_shockwave(global_position, 1.9, Color(1.0, 0.72, 0.32))
+			GameState.request_camera_shake(0.32, 0.20)
+			SettingsManager.trigger_rumble(0.45, 0.80, 0.18)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, 24.0 * delta)
+		if _state_timer <= 0.0:
+			state = State.LOCOMOTION
 
 
 func _start_attack(is_heavy: bool) -> void:
@@ -275,20 +470,26 @@ func _start_attack(is_heavy: bool) -> void:
 	var input_dir := Input.get_axis("move_left", "move_right")
 	if absf(input_dir) > 0.1:
 		_set_facing(1 if input_dir > 0.0 else -1)
+	else:
+		_try_auto_face_enemy()
 
-	var mult := GameState.get_attack_multiplier()
+	var w := GameState.get_weapon_data()
+	var spd := float(w["speed"])
+	var dmg_mult := GameState.get_attack_multiplier()
+	var poise_mult := GameState.get_poise_multiplier()
+
 	if is_heavy:
 		_combo_step = 0
-		_state_timer = 0.24
-		weapon_hitbox.configure(42.0 * mult, 42.0, 8.0, false)
-		model_rig.play_anim("Windup", 1.2, true)
+		_state_timer = 0.24 / spd
+		weapon_hitbox.configure(float(w["heavy_dmg"]) * dmg_mult, float(w["heavy_poise"]) * poise_mult, 8.2, false)
+		model_rig.play_anim("Windup", 1.2 * spd, true)
 	else:
 		_combo_step = (_combo_step % 2) + 1
-		_combo_reset_timer = 0.85
-		_state_timer = 0.11
-		var dmg := (22.0 if _combo_step == 1 else 26.0) * mult
-		weapon_hitbox.configure(dmg, 18.0, 4.5, false)
-		model_rig.play_anim("Windup", 1.8, true)
+		_combo_reset_timer = 0.90
+		_state_timer = 0.11 / spd
+		var base_l := float(w["light_dmg"]) * (1.0 if _combo_step == 1 else 1.15)
+		weapon_hitbox.configure(base_l * dmg_mult, float(w["light_poise"]) * poise_mult, 4.8, false)
+		model_rig.play_anim("Windup", 1.8 * spd, true)
 
 	velocity.x = float(facing) * (3.2 if is_heavy else 2.2)
 
@@ -297,15 +498,19 @@ func _process_attack(delta: float) -> void:
 	_state_timer -= delta
 	velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
 
-	# Buffer follow-up light attack or dodge during active/recovery
 	if _attack_stage != "windup":
 		if Input.is_action_just_pressed("attack_light"):
 			_attack_buffered = "light"
+		elif Input.is_action_just_pressed("attack_heavy"):
+			_attack_buffered = "heavy"
 		elif Input.is_action_just_pressed("dodge"):
 			_attack_buffered = "roll"
 
 	if _state_timer > 0.0:
 		return
+
+	var w := GameState.get_weapon_data()
+	var spd := float(w["speed"])
 
 	match _attack_stage:
 		"windup":
@@ -313,24 +518,27 @@ func _process_attack(delta: float) -> void:
 			weapon_hitbox.set_active(true)
 			velocity.x = float(facing) * (4.5 if _attack_is_heavy else 2.8)
 			if _attack_is_heavy:
-				_state_timer = 0.16
-				model_rig.play_anim("AttackHeavy", 1.0, true)
-				SoundManager.play("sword_heavy", -2.5)
+				_state_timer = 0.16 / spd
+				model_rig.play_anim("AttackHeavy", spd, true)
+				SoundManager.play("sword_heavy", -2.5, clampf(spd, 0.72, 1.12))
 				VFXManager.spawn_slash_arc(global_position, facing, true, Color(1.0, 0.68, 0.30))
+				SettingsManager.trigger_rumble(0.25, 0.45, 0.10)
 			else:
-				_state_timer = 0.12
-				model_rig.play_anim("AttackLight1" if _combo_step == 1 else "AttackLight2", 1.0, true)
-				SoundManager.play("sword_swing", -3.0)
+				_state_timer = 0.12 / spd
+				model_rig.play_anim("AttackLight1" if _combo_step == 1 else "AttackLight2", spd, true)
+				SoundManager.play("sword_swing", -3.0, clampf(spd, 0.78, 1.15))
 				VFXManager.spawn_slash_arc(global_position, facing, false, Color(0.88, 0.92, 1.0))
 		"active":
 			_attack_stage = "recovery"
 			weapon_hitbox.set_active(false)
-			_state_timer = 0.30 if _attack_is_heavy else 0.16
+			_state_timer = (0.30 if _attack_is_heavy else 0.16) / spd
 		"recovery":
 			state = State.LOCOMOTION
-			if _attack_buffered == "roll" and is_on_floor() and _consume_stamina(roll_stamina_cost):
+			if _attack_buffered == "roll" and is_on_floor() and _consume_stamina(_get_roll_stamina_cost()):
 				_start_roll()
-			elif _attack_buffered == "light" and _consume_stamina(16.0):
+			elif _attack_buffered == "heavy" and _consume_stamina(float(w["stamina_heavy"])):
+				_start_attack(true)
+			elif _attack_buffered == "light" and _consume_stamina(float(w["stamina_light"])):
 				_start_attack(false)
 
 
@@ -349,7 +557,8 @@ func _process_heal(delta: float) -> void:
 	if not _heal_applied and _state_timer <= 0.25:
 		_heal_applied = true
 		if GameState.consume_flask():
-			var amount := health.max_hp * 0.55
+			var heal_ratio := 0.70 if GameState.has_skill("extra_flask") else 0.55
+			var amount := health.max_hp * heal_ratio
 			health.heal(amount)
 			model_rig.flash_hit(Color(0.95, 0.72, 0.25), 0.16)
 			SoundManager.play("heal_flask", -2.0, 1.0, 0.03)
@@ -384,28 +593,34 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		VFXManager.spawn_damage_number(global_position, "PARRY!", Color(1.0, 0.90, 0.36), true)
 		GameState.trigger_hitstop(0.095, 0.05)
 		GameState.request_camera_shake(0.35, 0.22)
+		SettingsManager.trigger_rumble(0.8, 0.9, 0.20)
 		parry_succeeded.emit()
 		if hitbox.source_owner != null and hitbox.source_owner.has_method("on_parried"):
 			hitbox.source_owner.on_parried()
 		return
 
-	var incoming_dmg := hitbox.damage * SettingsManager.get_incoming_damage_scale()
+	var incoming_dmg := hitbox.damage * SettingsManager.get_incoming_damage_scale() * (1.0 - GameState.get_armor_damage_reduction())
 
-	# 2. Check Standard Shield Block!
+	# 2. Check Shield Block (1H + Shield) or Weapon Guard (2H / No Shield)
 	if is_blocking and facing_attacker:
-		var stamina_cost := incoming_dmg * 0.85
+		var has_shield := GameState.shield_equipped and not GameState.two_handing
+		var stam_factor := 0.85 if has_shield else 1.15
+		if GameState.has_skill("tower_guard"):
+			stam_factor *= 0.75
+		var chip_ratio := 0.12 if has_shield else 0.40
+		var stamina_cost := incoming_dmg * stam_factor
 		if current_stamina >= stamina_cost:
 			_consume_stamina(stamina_cost)
-			health.apply_damage(incoming_dmg * 0.15, 0.0, hit_dir)
+			health.apply_damage(incoming_dmg * chip_ratio, 0.0, hit_dir)
 			velocity.x = hit_dir * hitbox.knockback_force * 0.65
 			model_rig.flash_hit(Color(0.55, 0.78, 1.0), 0.10)
-			SoundManager.play("block_clang", -2.0)
+			SoundManager.play("block_clang", -2.0, 1.0 if has_shield else 1.18)
 			VFXManager.spawn_hit_burst(global_position + Vector3(float(facing) * 0.45, 1.0, 0.0), Color(0.55, 0.82, 1.0), 10, 5.0)
-			VFXManager.spawn_damage_number(global_position, "BLOCKED", Color(0.65, 0.85, 1.0), false)
+			VFXManager.spawn_damage_number(global_position, "BLOCKED" if has_shield else "GUARDED", Color(0.65, 0.85, 1.0), false)
 			GameState.request_camera_shake(0.14, 0.10)
+			SettingsManager.trigger_rumble(0.35, 0.25, 0.10)
 			return
 		else:
-			# Guard break!
 			current_stamina = 0.0
 			stamina_changed.emit(current_stamina, max_stamina)
 			is_blocking = false
@@ -424,6 +639,7 @@ func _on_hit_received(hitbox: Hitbox) -> void:
 		VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.0, 0.0), Color(0.95, 0.22, 0.18), 14, 5.5)
 		VFXManager.spawn_damage_number(global_position, "-%d" % int(round(incoming_dmg)), Color(1.0, 0.34, 0.30), false)
 		GameState.request_camera_shake(0.24, 0.16)
+		SettingsManager.trigger_rumble(0.55, 0.75, 0.18)
 
 
 func _on_died() -> void:
@@ -432,9 +648,9 @@ func _on_died() -> void:
 	health.is_invulnerable = true
 	model_rig.play_anim("Death", 1.0, true)
 	SoundManager.play("player_death", -1.0, 1.0, 0.0)
+	SettingsManager.trigger_rumble(0.8, 1.0, 0.40)
 	GameState.handle_player_death(global_position, get_parent())
 
-	# Respawn back at the Sanctuary after a short dramatic beat
 	await get_tree().create_timer(2.4).timeout
 	_respawn_at_sanctuary()
 
@@ -449,7 +665,7 @@ func _respawn_at_sanctuary() -> void:
 	stamina_changed.emit(current_stamina, max_stamina)
 	GameState.refill_flasks()
 	GameState.sanctuary_rested.emit()
-	model_rig.play_anim("Idle", 1.0, true)
+	model_rig.play_anim("Idle_TwoHand" if GameState.two_handing else "Idle", 1.0, true)
 
 
 func _consume_stamina(amount: float) -> bool:
@@ -512,6 +728,10 @@ func _get_closest_interactable() -> Node:
 func _update_interact_prompt() -> void:
 	if state == State.DEAD or is_in_menu:
 		GameState.prompt_changed.emit("")
+		return
+	var riposte_enemy := _find_riposte_target()
+	if riposte_enemy != null:
+		GameState.prompt_changed.emit("[%s] RIPOSTE EXECUTION!" % SettingsManager.get_prompt_label("attack_light"))
 		return
 	var target := _get_closest_interactable()
 	if target != null and target.has_method("get_prompt_text"):

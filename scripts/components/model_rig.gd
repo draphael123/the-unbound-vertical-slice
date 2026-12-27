@@ -27,12 +27,18 @@ var _shield_pivot: Node3D = null
 var _mesh_instances: Array[MeshInstance3D] = []
 var _flash_timer: float = 0.0
 var _anim_time: float = 0.0
+var _idle_variants: Array[String] = []
+var _idle_variant_timer: float = 5.0
+var _playing_idle_variant: bool = false
+var _last_idle_base: String = "Idle"
 
 
 func _ready() -> void:
 	_load_or_build_visual()
 	if fallback_archetype == "hero":
 		apply_character_profile(GameState.character_profile)
+		apply_equipment_visuals()
+		GameState.equipment_changed.connect(apply_equipment_visuals)
 
 
 func _process(delta: float) -> void:
@@ -42,8 +48,35 @@ func _process(delta: float) -> void:
 		if _flash_timer <= 0.0:
 			_set_hit_flash(false)
 
-	if not _using_blender_model:
+	if _using_blender_model and anim_player != null:
+		_update_idle_variants(delta)
+	elif not _using_blender_model:
 		_update_fallback_pose(delta)
+
+
+func _update_idle_variants(delta: float) -> void:
+	if _idle_variants.is_empty() or not SettingsManager.idle_variants_enabled:
+		return
+	var is_idle_state := (_current_anim == "Idle" or _current_anim == "Idle_TwoHand")
+	if not is_idle_state:
+		_playing_idle_variant = false
+		_idle_variant_timer = randf_range(3.8, 6.8)
+		return
+
+	_last_idle_base = _current_anim
+	if _playing_idle_variant:
+		if not anim_player.is_playing():
+			_playing_idle_variant = false
+			_idle_variant_timer = randf_range(4.2, 7.6)
+			var base_resolved := _resolve_animation_name(_last_idle_base)
+			if base_resolved != "":
+				anim_player.play(base_resolved, 0.22, 1.0)
+	else:
+		_idle_variant_timer -= delta
+		if _idle_variant_timer <= 0.0:
+			var pick := _idle_variants[randi() % _idle_variants.size()]
+			_playing_idle_variant = true
+			anim_player.play(pick, 0.22, 1.0)
 
 
 func apply_character_profile(profile: Dictionary) -> void:
@@ -54,6 +87,7 @@ func apply_character_profile(profile: Dictionary) -> void:
 
 	if _using_blender_model:
 		_tint_blender_hero_materials(profile)
+		apply_equipment_visuals()
 		return
 
 	# Rebuild the greybox hero puppet cleanly so hair/headgear & colors update live
@@ -67,6 +101,28 @@ func apply_character_profile(profile: Dictionary) -> void:
 	_body_pivot = Node3D.new()
 	add_child(_body_pivot)
 	_build_hero_puppet(profile)
+
+
+func apply_equipment_visuals(override_weapon_id: String = "", override_shield: int = -1, override_two_hand: int = -1) -> void:
+	## Shows the active Blender 3D weapon mesh (Weapon_0..3) and Offhand shield (Offhand_0).
+	if fallback_archetype != "hero":
+		return
+	var wid := override_weapon_id if override_weapon_id != "" else GameState.equipped_weapon_id
+	var wdata := GameState.get_weapon_data(wid)
+	var wanted_weapon_prefix := "weapon_%d_" % int(wdata.get("mesh_idx", 0))
+	var show_shield: bool = (override_shield == 1) if override_shield >= 0 else GameState.shield_equipped
+	var is_two_hand: bool = (override_two_hand == 1) if override_two_hand >= 0 else GameState.two_handing
+	if is_two_hand:
+		show_shield = false
+
+	for mesh_inst in _mesh_instances:
+		if not is_instance_valid(mesh_inst):
+			continue
+		var node_lower := mesh_inst.name.to_lower()
+		if node_lower.begins_with("weapon_"):
+			mesh_inst.visible = node_lower.begins_with(wanted_weapon_prefix)
+		elif node_lower.begins_with("offhand_"):
+			mesh_inst.visible = show_shield
 
 
 func _tint_blender_hero_materials(profile: Dictionary) -> void:
@@ -135,6 +191,7 @@ func _load_or_build_visual() -> void:
 			_configure_looping_animations()
 			_collect_meshes(_visual_root)
 			_using_blender_model = true
+			_idle_variant_timer = randf_range(3.2, 6.2)
 			play_anim("Idle", 1.0, true)
 			return
 
@@ -145,12 +202,17 @@ func _load_or_build_visual() -> void:
 func _configure_looping_animations() -> void:
 	if anim_player == null:
 		return
+	_idle_variants.clear()
 	for anim_name in anim_player.get_animation_list():
 		var lower := anim_name.to_lower()
-		if lower == "idle" or lower == "run" or lower.ends_with("idle") or lower.ends_with("run"):
-			var anim := anim_player.get_animation(anim_name)
-			if anim != null:
-				anim.loop_mode = Animation.LOOP_LINEAR
+		var anim := anim_player.get_animation(anim_name)
+		if anim == null:
+			continue
+		if lower == "idle" or lower == "idle_twohand" or lower == "run" or lower.ends_with("/idle") or lower.ends_with("/run"):
+			anim.loop_mode = Animation.LOOP_LINEAR
+		elif lower.begins_with("idle_") and lower != "idle_twohand":
+			anim.loop_mode = Animation.LOOP_NONE
+			_idle_variants.append(anim_name)
 
 
 func play_anim(anim_name: String, speed: float = 1.0, force_restart: bool = false) -> void:
@@ -158,6 +220,7 @@ func play_anim(anim_name: String, speed: float = 1.0, force_restart: bool = fals
 		return
 	_current_anim = anim_name
 	_anim_time = 0.0
+	_playing_idle_variant = false
 
 	if _using_blender_model and anim_player != null:
 		var resolved := _resolve_animation_name(anim_name)

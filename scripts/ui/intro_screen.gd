@@ -1,15 +1,17 @@
 class_name IntroScreen
 extends Control
-## Gothic Title Screen -> Continue / Save Slots / Character Creator -> Personalized Lore Intro.
+## Gothic Title Screen -> Continue / Save Slots / Character Creator -> 4-Chapter Cinematic Prologue.
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 
+@onready var backdrop: IntroBackdrop = $Backdrop
 @onready var emblem: TextureRect = $TitleContainer/Emblem
 @onready var title_container: VBoxContainer = $TitleContainer
 @onready var continue_btn: Button = $TitleContainer/ButtonList/ContinueButton
 @onready var start_btn: Button = $TitleContainer/ButtonList/StartButton
 @onready var saves_btn: Button = $TitleContainer/ButtonList/SaveSlotsButton
 @onready var quick_play_btn: Button = $TitleContainer/ButtonList/QuickPlayButton
+@onready var watch_intro_btn: Button = $TitleContainer/ButtonList/WatchIntroButton
 @onready var settings_btn: Button = $TitleContainer/ButtonList/SettingsButton
 @onready var quit_btn: Button = $TitleContainer/ButtonList/QuitButton
 
@@ -17,6 +19,7 @@ const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 @onready var save_slots_menu: SaveSlotsMenu = $SaveSlotsMenu
 
 @onready var lore_container: VBoxContainer = $LoreContainer
+@onready var lore_chapter: Label = $LoreContainer/LoreChapter
 @onready var lore_heading: Label = $LoreContainer/LoreHeading
 @onready var lore_body: Label = $LoreContainer/LoreBody
 @onready var lore_hint: Label = $LoreContainer/LoreHint
@@ -26,6 +29,7 @@ const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 
 var _lore_slides: Array[Dictionary] = []
 var _in_lore_intro: bool = false
+var _prologue_return_to_title: bool = false
 var _slide_index: int = 0
 var _is_transitioning: bool = false
 var _pending_new_slot: int = 1
@@ -36,16 +40,20 @@ var _auto_advance_timer: float = 0.0
 func _ready() -> void:
 	get_tree().paused = false
 	SaveManager.in_active_game = false
+	SoundManager.set_intro_music(true)
+
 	character_creator.visible = false
 	save_slots_menu.visible = false
 	lore_container.visible = false
 	settings_menu.visible = false
 	fade_overlay.color = Color(0.02, 0.02, 0.03, 1.0)
+	backdrop.set_cinematic_mood(Color(1.0, 0.52, 0.22, 0.85), Color(0.84, 0.86, 0.96, 0.26), false)
 
 	continue_btn.pressed.connect(_on_continue_pressed)
 	start_btn.pressed.connect(_on_start_pressed)
 	saves_btn.pressed.connect(_on_save_slots_pressed)
 	quick_play_btn.pressed.connect(_on_quick_play_pressed)
+	watch_intro_btn.pressed.connect(_on_watch_intro_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
 	quit_btn.pressed.connect(func(): get_tree().quit())
 	if OS.has_feature("web"):
@@ -60,9 +68,8 @@ func _ready() -> void:
 
 	_refresh_continue_button()
 
-	# Fade in smoothly from darkness
 	var tw := create_tween()
-	tw.tween_property(fade_overlay, "color:a", 0.0, 0.85)
+	tw.tween_property(fade_overlay, "color:a", 0.0, 0.95)
 	if continue_btn.visible:
 		continue_btn.grab_focus()
 	else:
@@ -117,9 +124,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _in_lore_intro or _is_transitioning:
 		return
 
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("dodge"):
 		get_viewport().set_input_as_handled()
-		_transition_to_main()
+		_finish_lore_intro()
 		return
 
 	var advance := (
@@ -158,6 +165,14 @@ func _on_save_slots_pressed() -> void:
 	save_slots_menu.open_menu()
 
 
+func _on_watch_intro_pressed() -> void:
+	if _is_transitioning:
+		return
+	SoundManager.play("ui_click", -4.0)
+	title_container.visible = false
+	_start_lore_sequence(true)
+
+
 func _on_new_hero_in_slot(slot_id: int) -> void:
 	_pending_new_slot = slot_id
 	title_container.visible = false
@@ -180,6 +195,7 @@ func _on_quick_play_pressed() -> void:
 
 func _on_subpanel_back() -> void:
 	_refresh_continue_button()
+	backdrop.set_cinematic_mood(Color(1.0, 0.52, 0.22, 0.85), Color(0.84, 0.86, 0.96, 0.26), false)
 	title_container.visible = true
 	title_container.modulate.a = 1.0
 	if continue_btn.visible:
@@ -195,6 +211,11 @@ func _on_creator_embark() -> void:
 	if SettingsManager.skip_intro_slides:
 		_transition_to_main()
 		return
+	_start_lore_sequence(false)
+
+
+func _start_lore_sequence(return_to_title: bool) -> void:
+	_prologue_return_to_title = return_to_title
 	_is_transitioning = true
 	_in_lore_intro = true
 	_slide_index = 0
@@ -207,34 +228,63 @@ func _on_creator_embark() -> void:
 
 func _build_personalized_lore() -> void:
 	var hero_name := GameState.get_character_name()
+	var cls := GameState.get_class_data()
+	var weapon_name := String(GameState.get_weapon_data(String(cls["weapon"]))["name"])
 	var origin_idx := clampi(int(GameState.character_profile.get("origin_idx", 0)), 0, GameState.ORIGINS.size() - 1)
 	var origin_name := String(GameState.ORIGINS[origin_idx]["name"])
 
 	_lore_slides = [
 		{
-			"heading": "I.  THE END OF THE WAR",
-			"body": "%s of the %s — a decade of brutal war left the kingdom bled dry,\nits walls cracked and its last living garrison clinging to breath." % [hero_name, origin_name]
+			"chapter": "PROLOGUE  •  CHAPTER I OF IV",
+			"heading": "THE DECADE OF ASH",
+			"body": "Ten brutal winters of war bled the kingdom to its final breath.\nIts walls stood cracked, its treasuries empty, and its fields choked with fresh graves.",
+			"ember": Color(1.0, 0.48, 0.18, 0.90),
+			"moon": Color(0.95, 0.62, 0.52, 0.30),
 		},
 		{
-			"heading": "II.  THE NECROMANCER'S MARCH",
-			"body": "Into the ruins stepped an opportunistic necromancer, raising the fresh war dead\nto forge an unstoppable army of conquest."
+			"chapter": "PROLOGUE  •  CHAPTER II OF IV",
+			"heading": "THE NECROMANCER'S MARCH",
+			"body": "Into the ruin stepped an opportunistic necromancer.\nWhere the living had no strength left to bury their dead, he raised them into an army of raw conquest.",
+			"ember": Color(0.68, 0.36, 1.0, 0.92),
+			"moon": Color(0.68, 0.54, 0.96, 0.34),
 		},
 		{
-			"heading": "III.  THE UNBOUND",
-			"body": "He dragged you back from the grave—yet your will refused to kneel.\nKindle the Watch-Holdout, unbar the iron gate, and fell the risen Siege-Warden."
+			"chapter": "PROLOGUE  •  CHAPTER III OF IV",
+			"heading": "THE BROKEN CHAIN",
+			"body": "%s — %s of the %s.\nHe dragged your bones back from the siege trench to kneel, yet your will shattered his binding.",
+			"ember": Color(1.0, 0.78, 0.34, 0.94),
+			"moon": Color(0.92, 0.86, 0.70, 0.30),
+			"format": [hero_name, String(cls["name"]), origin_name],
+		},
+		{
+			"chapter": "PROLOGUE  •  CHAPTER IV OF IV",
+			"heading": "THE UNBOUND",
+			"body": "Grip your %s, kindle the Watch-Holdout hearth,\nunbar the iron portcullis, and fell the risen Siege-Warden holding the gate.",
+			"ember": Color(1.0, 0.84, 0.42, 0.95),
+			"moon": Color(0.84, 0.90, 1.0, 0.28),
+			"format": [weapon_name],
 		},
 	]
 
 
 func _show_current_slide() -> void:
 	var slide := _lore_slides[_slide_index]
-	lore_heading.text = slide["heading"]
-	lore_body.text = slide["body"]
-	lore_hint.text = "[Space / Click] Continue (%d/%d)   |   [Esc] Skip Intro" % [_slide_index + 1, _lore_slides.size()]
-	_auto_advance_timer = 5.5
+	lore_chapter.text = String(slide["chapter"])
+	lore_heading.text = String(slide["heading"])
+	var body_txt := String(slide["body"])
+	if slide.has("format"):
+		body_txt = body_txt % slide["format"]
+	lore_body.text = body_txt
+	lore_hint.text = "[Space / Click / A] Continue (%d/%d)   |   [Esc / B] %s" % [
+		_slide_index + 1,
+		_lore_slides.size(),
+		"Return to Title" if _prologue_return_to_title else "Skip Intro",
+	]
+	backdrop.set_cinematic_mood(slide["ember"], slide["moon"], true)
+	_auto_advance_timer = 6.2
 
 	var tw := create_tween()
-	tw.tween_property(lore_container, "modulate:a", 1.0, 0.65)
+	tw.tween_property(lore_container, "modulate:a", 1.0, 0.72)
 	await tw.finished
 	_is_transitioning = false
 
@@ -246,18 +296,29 @@ func _advance_lore_slide() -> void:
 	_is_transitioning = true
 
 	var tw := create_tween()
-	tw.tween_property(lore_container, "modulate:a", 0.0, 0.40)
+	tw.tween_property(lore_container, "modulate:a", 0.0, 0.42)
 	await tw.finished
 
 	_slide_index += 1
 	if _slide_index >= _lore_slides.size():
-		_transition_to_main()
+		_finish_lore_intro()
 	else:
 		_show_current_slide()
 
 
+func _finish_lore_intro() -> void:
+	_in_lore_intro = false
+	lore_container.visible = false
+	if _prologue_return_to_title:
+		_is_transitioning = false
+		_on_subpanel_back()
+	else:
+		_transition_to_main()
+
+
 func _transition_to_main() -> void:
 	SoundManager.play("sanctuary_rest", -4.0, 0.9, 0.0)
+	SoundManager.set_intro_music(false)
 	_is_transitioning = true
 	_in_lore_intro = false
 	var tw := create_tween()

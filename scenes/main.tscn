@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/level_builder.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/world/camera_25d.gd" id="2_camera"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/cultist_archer.tscn" id="8_archer"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/sunken_warden.tscn" id="9_boss"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="10_hud"]
+[ext_resource type="PackedScene" path="res://scenes/world/loot_chest.tscn" id="11_chest"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_gothic"]
 sky_top_color = Color(0.04, 0.05, 0.08, 1)
@@ -78,5 +79,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 2.2, 11.8)
 fov = 48.0
 script = ExtResource("2_camera")
 target_path = NodePath("../Player")
+
+[node name="ChestRampartGreatsword" parent="." instance=ExtResource("11_chest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 4.5, -0.45)
+chest_id = "chest_rampart_greatsword"
+reward_weapon_id = "greatsword"
+fallback_salt = 200
+bonus_skill_points = 0
+
+[node name="ChestParapetHalberd" parent="." instance=ExtResource("11_chest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.0, 6.6, -0.45)
+chest_id = "chest_parapet_halberd"
+reward_weapon_id = "halberd"
+fallback_salt = 200
+bonus_skill_points = 0
+
+[node name="ChestCourtyardWarhammer" parent="." instance=ExtResource("11_chest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0.0, -0.45)
+chest_id = "chest_courtyard_warhammer"
+reward_weapon_id = "warhammer"
+fallback_salt = 250
+bonus_skill_points = 1
 
 [node name="HUD" parent="." instance=ExtResource("10_hud")]

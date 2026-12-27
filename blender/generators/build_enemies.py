@@ -84,6 +84,21 @@ def build_hollow_soldier():
         40: {"Spine": {"rot": (10, 0, 0)}, "Arm_R": {"rot": (8, 0, 0)}, "Forearm_R": {"rot": (26, 0, 0)}},
     }, 40)
 
+    gl.add_action_nla(arm_obj, "Idle_Shiver", {
+        1: {"Spine": {"rot": (12, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (10, 0, 0)}},
+        8: {"Spine": {"rot": (16, 6, 0)}, "Head": {"rot": (-10, 18, 12)}, "Arm_R": {"rot": (18, 0, 0)}},
+        14: {"Spine": {"rot": (10, -6, 0)}, "Head": {"rot": (8, -20, -10)}, "Arm_R": {"rot": (4, 0, 0)}},
+        22: {"Spine": {"rot": (14, 4, 0)}, "Head": {"rot": (-4, 10, 6)}, "Arm_R": {"rot": (12, 0, 0)}},
+        36: {"Spine": {"rot": (12, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (10, 0, 0)}},
+    }, 36)
+
+    gl.add_action_nla(arm_obj, "Idle_GuardShift", {
+        1: {"Spine": {"rot": (10, 0, 0)}, "Arm_R": {"rot": (8, 0, 0)}, "Forearm_R": {"rot": (26, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}},
+        18: {"Spine": {"rot": (6, -10, 0)}, "Head": {"rot": (-4, 14, 0)}, "Arm_R": {"rot": (-28, 0, 0)}, "Forearm_R": {"rot": (-8, 0, 0)}, "Arm_L": {"rot": (-22, 0, 0)}},
+        34: {"Spine": {"rot": (12, 6, 0)}, "Head": {"rot": (4, -10, 0)}, "Arm_R": {"rot": (14, 0, 0)}, "Forearm_R": {"rot": (30, 0, 0)}, "Arm_L": {"rot": (-10, 0, 0)}},
+        48: {"Spine": {"rot": (10, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (8, 0, 0)}, "Forearm_R": {"rot": (26, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}},
+    }, 48)
+
     gl.add_action_nla(arm_obj, "Run", {
         1: {"Spine": {"rot": (18, 0, 0)}, "Thigh_R": {"rot": (-36, 0, 0)}, "Shin_R": {"rot": (20, 0, 0)}, "Thigh_L": {"rot": (32, 0, 0)}, "Shin_L": {"rot": (35, 0, 0)}, "Arm_R": {"rot": (22, 0, 0)}},
         12: {"Spine": {"rot": (22, 0, 0)}, "Thigh_R": {"rot": (32, 0, 0)}, "Shin_R": {"rot": (35, 0, 0)}, "Thigh_L": {"rot": (-36, 0, 0)}, "Shin_L": {"rot": (20, 0, 0)}, "Arm_R": {"rot": (-14, 0, 0)}},
@@ -174,6 +189,19 @@ def build_cultist_archer():
         20: {"Pelvis": {"loc": (0, -0.02, 0)}, "Spine": {"rot": (8, 0, 0)}, "Arm_R": {"rot": (10, 0, 0)}},
         40: {"Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (6, 0, 0)}},
     }, 40)
+
+    gl.add_action_nla(arm_obj, "Idle_Chant", {
+        1: {"Spine": {"rot": (4, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}},
+        16: {"Spine": {"rot": (14, 0, 0)}, "Head": {"rot": (18, 0, 0)}, "Arm_L": {"rot": (-28, 0, 0)}},
+        32: {"Spine": {"rot": (-4, 0, 0)}, "Head": {"rot": (-14, 0, 0)}, "Arm_L": {"rot": (-42, 0, 0)}},
+        48: {"Spine": {"rot": (4, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}},
+    }, 48)
+
+    gl.add_action_nla(arm_obj, "Idle_CheckBolt", {
+        1: {"Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (6, 0, 0)}, "Head": {"rot": (0, 0, 0)}},
+        18: {"Spine": {"rot": (6, 10, 0)}, "Arm_R": {"rot": (-20, 0, 10)}, "Head": {"rot": (8, 12, 0)}},
+        36: {"Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (6, 0, 0)}, "Head": {"rot": (0, 0, 0)}},
+    }, 36)
 
     gl.add_action_nla(arm_obj, "Windup", {
         1: {"Spine": {"rot": (4, 0, 0)}, "Arm_R": {"rot": (-8, 0, 0)}, "Arm_L": {"rot": (-8, 0, 0)}},
@@ -291,6 +319,20 @@ def build_siege_warden():
         24: {"Pelvis": {"loc": (0, -0.04, 0)}, "Spine": {"rot": (10, 0, 0)}, "Arm_R": {"rot": (-4, 0, 0)}, "Forearm_R": {"rot": (22, 0, 0)}, "Cloak": {"rot": (14, 0, 0)}},
         48: {"Spine": {"rot": (6, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Forearm_R": {"rot": (16, 0, 0)}, "Cloak": {"rot": (8, 0, 0)}},
     }, 48)
+
+    gl.add_action_nla(arm_obj, "Idle_Roar", {
+        1: {"Spine": {"rot": (6, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}, "Cloak": {"rot": (8, 0, 0)}},
+        18: {"Spine": {"rot": (-18, 0, 0)}, "Head": {"rot": (-28, 0, 0)}, "Arm_R": {"rot": (-72, 0, 0)}, "Arm_L": {"rot": (-62, 0, 0)}, "Cloak": {"rot": (34, 0, 0)}},
+        34: {"Spine": {"rot": (-14, 0, 0)}, "Head": {"rot": (-22, 0, 0)}, "Arm_R": {"rot": (-64, 0, 0)}, "Arm_L": {"rot": (-54, 0, 0)}, "Cloak": {"rot": (28, 0, 0)}},
+        52: {"Spine": {"rot": (6, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Arm_L": {"rot": (0, 0, 0)}, "Cloak": {"rot": (8, 0, 0)}},
+    }, 52)
+
+    gl.add_action_nla(arm_obj, "Idle_HeftHalberd", {
+        1: {"Spine": {"rot": (6, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Forearm_R": {"rot": (16, 0, 0)}},
+        20: {"Spine": {"rot": (2, -12, 0)}, "Head": {"rot": (4, 14, 0)}, "Arm_R": {"rot": (-44, 0, 0)}, "Forearm_R": {"rot": (-12, 0, 0)}, "Cloak": {"rot": (16, 0, 0)}},
+        40: {"Spine": {"rot": (10, 8, 0)}, "Head": {"rot": (2, -10, 0)}, "Arm_R": {"rot": (-4, 0, 0)}, "Forearm_R": {"rot": (24, 0, 0)}, "Cloak": {"rot": (12, 0, 0)}},
+        56: {"Spine": {"rot": (6, 0, 0)}, "Head": {"rot": (0, 0, 0)}, "Arm_R": {"rot": (-10, 0, 0)}, "Forearm_R": {"rot": (16, 0, 0)}, "Cloak": {"rot": (8, 0, 0)}},
+    }, 56)
 
     gl.add_action_nla(arm_obj, "Run", {
         1: {"Spine": {"rot": (14, 0, 0)}, "Thigh_R": {"rot": (-32, 0, 0)}, "Shin_R": {"rot": (18, 0, 0)}, "Thigh_L": {"rot": (28, 0, 0)}, "Shin_L": {"rot": (30, 0, 0)}, "Arm_R": {"rot": (16, 0, 0)}, "Cloak": {"rot": (32, 0, 0)}},

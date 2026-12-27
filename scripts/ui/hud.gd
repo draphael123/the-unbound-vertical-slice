@@ -1,7 +1,8 @@
 class_name GameHUD
 extends CanvasLayer
-## Dark gothic Soulslike HUD: HP/Stamina/Flasks, Soul-Ash counter, Boss HP bar,
-## low-HP danger pulse, save badge, Watch-Holdout Level-Up modal, and Esc Pause Menu.
+## Dark gothic Soulslike HUD: HP/Stamina/Flasks, Weapon/Stance/Roll Tier readout,
+## Soul-Ash counter, Boss HP bar, low-HP danger pulse, save badge, Armory/Inventory,
+## Watch-Holdout Attributes + Branching Skill Tree, and Pause/Settings menus.
 
 const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 
@@ -9,6 +10,7 @@ const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 @onready var hp_bar: ProgressBar = $MarginTopLeft/VBox/HPBar
 @onready var stamina_bar: ProgressBar = $MarginTopLeft/VBox/StaminaBar
 @onready var flask_label: Label = $MarginTopLeft/VBox/FlaskLabel
+@onready var loadout_label: Label = $MarginTopLeft/VBox/LoadoutLabel
 @onready var controls_hint: Label = $MarginTopLeft/VBox/ControlsHint
 @onready var salt_label: Label = $MarginTopRight/VBox/SaltLabel
 @onready var level_label: Label = $MarginTopRight/VBox/LevelLabel
@@ -25,14 +27,20 @@ const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 @onready var banner_subtitle: Label = $BannerPanel/VBox/BannerSubtitle
 
 @onready var sanctuary_modal: PanelContainer = $SanctuaryModal
-@onready var modal_info: Label = $SanctuaryModal/VBox/InfoLabel
-@onready var vit_btn: Button = $SanctuaryModal/VBox/VitButton
-@onready var end_btn: Button = $SanctuaryModal/VBox/EndButton
-@onready var str_btn: Button = $SanctuaryModal/VBox/StrButton
-@onready var close_btn: Button = $SanctuaryModal/VBox/CloseButton
+@onready var sanctuary_tabs: TabContainer = $SanctuaryModal/VBox/Tabs
+@onready var modal_info: Label = $SanctuaryModal/VBox/Tabs/Attributes/InfoLabel
+@onready var vit_btn: Button = $SanctuaryModal/VBox/Tabs/Attributes/VitButton
+@onready var end_btn: Button = $SanctuaryModal/VBox/Tabs/Attributes/EndButton
+@onready var str_btn: Button = $SanctuaryModal/VBox/Tabs/Attributes/StrButton
+@onready var skill_tree_panel: SkillTreePanel = $"SanctuaryModal/VBox/Tabs/Skill Tree"
+@onready var hearth_armory_btn: Button = $SanctuaryModal/VBox/FooterRow/ArmoryFromHearthBtn
+@onready var close_btn: Button = $SanctuaryModal/VBox/FooterRow/CloseButton
+
+@onready var inventory_menu: InventoryMenu = $InventoryMenu
 
 @onready var pause_modal: PanelContainer = $PauseModal
 @onready var resume_btn: Button = $PauseModal/VBox/ResumeButton
+@onready var pause_armory_btn: Button = $PauseModal/VBox/ArmoryButton
 @onready var save_now_btn: Button = $PauseModal/VBox/SaveNowButton
 @onready var pause_settings_btn: Button = $PauseModal/VBox/SettingsButton
 @onready var title_btn: Button = $PauseModal/VBox/TitleButton
@@ -49,9 +57,11 @@ var _active_player: Player = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SaveManager.in_active_game = true
+	SoundManager.set_intro_music(false)
 	boss_container.visible = false
 	banner_panel.visible = false
 	sanctuary_modal.visible = false
+	inventory_menu.visible = false
 	pause_modal.visible = false
 	settings_menu.visible = false
 	save_badge.visible = false
@@ -61,6 +71,8 @@ func _ready() -> void:
 	# Wire GameState, SaveManager & SettingsManager signals
 	GameState.salt_changed.connect(_on_salt_changed)
 	GameState.stats_changed.connect(_refresh_modal)
+	GameState.equipment_changed.connect(_refresh_loadout_label)
+	GameState.skills_changed.connect(_refresh_modal)
 	GameState.flasks_changed.connect(_on_flasks_changed)
 	GameState.prompt_changed.connect(_on_prompt_changed)
 	GameState.banner_requested.connect(_on_banner_requested)
@@ -71,14 +83,24 @@ func _ready() -> void:
 	SaveManager.game_saved.connect(_on_game_saved)
 	SettingsManager.settings_changed.connect(_apply_hud_settings)
 
-	# Wire Watch-Holdout Level-Up buttons
+	# Wire Watch-Holdout Level-Up & Skill Tree buttons
 	vit_btn.pressed.connect(func(): GameState.try_level_up("vitality"))
 	end_btn.pressed.connect(func(): GameState.try_level_up("endurance"))
 	str_btn.pressed.connect(func(): GameState.try_level_up("strength"))
+	hearth_armory_btn.pressed.connect(func():
+		sanctuary_modal.visible = false
+		_open_inventory()
+	)
 	close_btn.pressed.connect(_close_sanctuary_modal)
+	inventory_menu.closed.connect(_on_inventory_closed)
 
 	# Wire Pause Menu & Settings buttons
 	resume_btn.pressed.connect(_close_pause_menu)
+	pause_armory_btn.pressed.connect(func():
+		pause_modal.visible = false
+		get_tree().paused = false
+		_open_inventory()
+	)
 	save_now_btn.pressed.connect(func(): SaveManager.save_current_slot(true))
 	pause_settings_btn.pressed.connect(_open_pause_settings)
 	title_btn.pressed.connect(_return_to_title)
@@ -112,12 +134,19 @@ func _bind_scene_nodes() -> void:
 			(node as Sanctuary).sanctuary_menu_requested.connect(_open_sanctuary_modal)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	# Support Gamepad Start button to open/close Pause menu
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		if (event as InputEventJoypadButton).button_index == JOY_BUTTON_START:
+			_handle_cancel_or_pause()
+			get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	if fps_label.visible:
 		fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
-	# Subtle crimson low-HP danger edge pulse below 30% HP
 	if _low_hp_ratio > 0.0 and _low_hp_ratio < 0.30 and not get_tree().paused:
 		var pulse := 0.11 + 0.08 * sin(_pulse_time * 5.2)
 		low_hp_overlay.color.a = pulse
@@ -134,34 +163,81 @@ func _process(delta: float) -> void:
 		if _banner_timer <= 0.0:
 			banner_panel.visible = false
 
+	if Input.is_action_just_pressed("inventory") and not settings_menu.visible and not pause_modal.visible:
+		if inventory_menu.visible:
+			inventory_menu.visible = false
+			_on_inventory_closed()
+		elif not sanctuary_modal.visible:
+			_open_inventory()
+
 	if Input.is_action_just_pressed("ui_cancel"):
-		if settings_menu.visible:
-			if settings_menu.is_listening_for_key():
-				return
-			settings_menu.visible = false
-			_on_pause_settings_closed()
-		elif sanctuary_modal.visible:
-			_close_sanctuary_modal()
-		elif pause_modal.visible:
-			_close_pause_menu()
-		else:
-			_open_pause_menu()
+		_handle_cancel_or_pause()
+
+
+func _handle_cancel_or_pause() -> void:
+	if settings_menu.visible:
+		if settings_menu.is_listening_for_key():
+			return
+		settings_menu.visible = false
+		_on_pause_settings_closed()
+	elif inventory_menu.visible:
+		inventory_menu.visible = false
+		_on_inventory_closed()
+	elif sanctuary_modal.visible:
+		_close_sanctuary_modal()
+	elif pause_modal.visible:
+		_close_pause_menu()
+	else:
+		_open_pause_menu()
 
 
 func _apply_hud_settings() -> void:
 	controls_hint.visible = SettingsManager.show_controls_hint
 	fps_label.visible = SettingsManager.show_fps_counter
-	controls_hint.text = "%s/%s Move | %s Jump | %s Roll | %s Light | %s Heavy | %s Block/Parry | %s Heal | %s Interact | Esc Pause" % [
-		SettingsManager.get_primary_binding_label("move_left"),
-		SettingsManager.get_primary_binding_label("move_right"),
-		SettingsManager.get_primary_binding_label("jump"),
-		SettingsManager.get_primary_binding_label("dodge"),
-		SettingsManager.get_primary_binding_label("attack_light"),
-		SettingsManager.get_primary_binding_label("attack_heavy"),
-		SettingsManager.get_primary_binding_label("block"),
-		SettingsManager.get_primary_binding_label("heal"),
-		SettingsManager.get_primary_binding_label("interact"),
+	loadout_label.visible = SettingsManager.show_equip_load_hud
+	_on_flasks_changed(GameState.current_flasks, GameState.max_flasks)
+	_refresh_loadout_label()
+
+	controls_hint.text = "%s/%s Move | %s Jump | %s Roll | %s Light/Riposte | %s Heavy | %s Guard/Parry | %s 2H | %s Armory | %s Interact" % [
+		SettingsManager.get_prompt_label("move_left"),
+		SettingsManager.get_prompt_label("move_right"),
+		SettingsManager.get_prompt_label("jump"),
+		SettingsManager.get_prompt_label("dodge"),
+		SettingsManager.get_prompt_label("attack_light"),
+		SettingsManager.get_prompt_label("attack_heavy"),
+		SettingsManager.get_prompt_label("block"),
+		SettingsManager.get_prompt_label("toggle_two_hand"),
+		SettingsManager.get_prompt_label("inventory"),
+		SettingsManager.get_prompt_label("interact"),
 	]
+
+
+func _refresh_loadout_label() -> void:
+	if not is_node_ready():
+		return
+	var w := GameState.get_weapon_data()
+	var stance := "2H" if GameState.two_handing else ("1H+Shield" if GameState.shield_equipped else "1H")
+	var tier := GameState.get_roll_tier()
+	var sp_str := ("  •  %d SP Ready!" % GameState.skill_points) if GameState.skill_points > 0 else ""
+	loadout_label.text = "%s [%s]  •  %s ROLL  •  [%s] Armory%s" % [
+		w["name"],
+		stance,
+		tier,
+		SettingsManager.get_prompt_label("inventory"),
+		sp_str,
+	]
+
+
+func _open_inventory() -> void:
+	SoundManager.play("ui_click", -5.0)
+	if _active_player != null:
+		_active_player.set_in_menu(true)
+	inventory_menu.open_menu()
+
+
+func _on_inventory_closed() -> void:
+	if _active_player != null:
+		_active_player.set_in_menu(false)
 
 
 func _on_game_saved(slot_id: int) -> void:
@@ -218,12 +294,16 @@ func _on_player_stamina_changed(current: float, maximum: float) -> void:
 
 
 func _on_flasks_changed(current: int, maximum: int) -> void:
-	flask_label.text = "FLASKS [R/Q]: %d / %d" % [current, maximum]
+	flask_label.text = "FLASKS [%s]: %d / %d" % [SettingsManager.get_prompt_label("heal"), current, maximum]
 
 
 func _on_salt_changed(new_salt: int) -> void:
 	salt_label.text = "SOUL-ASH: %d" % new_salt
-	level_label.text = "%s  •  LEVEL %d" % [GameState.get_character_name().to_upper(), GameState.level]
+	level_label.text = "%s  •  LV.%d %s" % [
+		GameState.get_character_name().to_upper(),
+		GameState.level,
+		String(GameState.character_profile.get("class_name", "Knight")),
+	]
 	_refresh_modal()
 
 
@@ -232,7 +312,11 @@ func _on_prompt_changed(text: String) -> void:
 
 
 func _on_parry_succeeded() -> void:
-	_on_banner_requested("PARRIED!", "Enemy staggered — strike now for Riposte damage!", Color(1.0, 0.90, 0.42))
+	_on_banner_requested(
+		"PARRIED!",
+		"Press [%s] in front of your foe for a Riposte Execution!" % SettingsManager.get_prompt_label("attack_light"),
+		Color(1.0, 0.90, 0.42)
+	)
 
 
 func _on_banner_requested(title: String, subtitle: String, color: Color) -> void:
@@ -268,6 +352,7 @@ func _open_sanctuary_modal(player: Player) -> void:
 	_active_player = player
 	player.set_in_menu(true)
 	sanctuary_modal.visible = true
+	sanctuary_tabs.current_tab = 0
 	_refresh_modal()
 
 
@@ -282,10 +367,15 @@ func _refresh_modal() -> void:
 		return
 	var cost := GameState.get_level_up_cost()
 	var can_afford := GameState.salt >= cost
-	modal_info.text = "Carried Soul-Ash: %d   |   Next Level Cost: %d Ash" % [GameState.salt, cost]
+	modal_info.text = "Soul-Ash: %d  |  Next Level: %d Ash (+1 Skill Point)  |  Skill Points: %d" % [
+		GameState.salt, cost, GameState.skill_points
+	]
 	vit_btn.text = "Vitality (Lv %d) — +20 Max HP" % GameState.vitality
-	end_btn.text = "Endurance (Lv %d) — +15 Max Stamina" % GameState.endurance
-	str_btn.text = "Strength (Lv %d) — +15%% Attack Damage" % GameState.strength
+	end_btn.text = "Endurance (Lv %d) — +15 Max Stamina & +3 kg Equip Load" % GameState.endurance
+	str_btn.text = "Strength (Lv %d) — +14%% Attack Damage" % GameState.strength
 	vit_btn.disabled = not can_afford
 	end_btn.disabled = not can_afford
 	str_btn.disabled = not can_afford
+	if skill_tree_panel != null:
+		skill_tree_panel.refresh_tree()
+	_refresh_loadout_label()

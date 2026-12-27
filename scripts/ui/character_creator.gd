@@ -1,12 +1,14 @@
 class_name CharacterCreator
 extends Control
-## Salt and Sanctuary-inspired Character Creator with a live rotating 3D Hero preview.
-## Edits GameState.character_profile directly and emits embark_requested / back_requested.
+## Salt and Sanctuary-inspired Character Creator with 4 Starting Classes,
+## live 3D weapon/shield & headgear swapping, and multi-variant idle preview.
 
 signal embark_requested()
 signal back_requested()
 
+@onready var class_badge: Label = $MainPanel/HBox/LeftColumn/ClassBadge
 @onready var name_input: LineEdit = $MainPanel/HBox/RightColumn/NameRow/NameInput
+@onready var class_val: Label = $MainPanel/HBox/RightColumn/ClassRow/Value
 @onready var origin_val: Label = $MainPanel/HBox/RightColumn/OriginRow/Value
 @onready var keepsake_val: Label = $MainPanel/HBox/RightColumn/KeepsakeRow/Value
 @onready var hair_style_val: Label = $MainPanel/HBox/RightColumn/HairStyleRow/Value
@@ -52,7 +54,8 @@ func _process(delta: float) -> void:
 	if _swing_timer > 0.0:
 		_swing_timer -= delta
 		if _swing_timer <= 0.0 and preview_rig != null:
-			preview_rig.play_anim("Idle")
+			var cls := GameState.get_class_data()
+			preview_rig.play_anim("Idle" if bool(cls["shield"]) else "Idle_TwoHand")
 
 
 func open_creator() -> void:
@@ -65,9 +68,23 @@ func sync_ui_from_profile() -> void:
 	var p := GameState.character_profile
 	name_input.text = String(p.get("name", "Unbound"))
 
+	var cls_i := clampi(int(p.get("class_idx", 0)), 0, GameState.CLASSES.size() - 1)
+	var cls := GameState.CLASSES[cls_i]
+	p["class_name"] = String(cls["name"])
+	class_val.text = String(cls["name"])
+	var wdata := GameState.get_weapon_data(String(cls["weapon"]))
+	class_badge.text = "%s  •  %s  |  VIT %d • END %d • STR %d • %d Flasks" % [
+		cls["name"],
+		wdata["name"],
+		int(cls["vit"]),
+		int(cls["end"]),
+		int(cls["str"]),
+		int(cls["flasks"]),
+	]
+
 	var origin_i := clampi(int(p.get("origin_idx", 0)), 0, GameState.ORIGINS.size() - 1)
 	origin_val.text = GameState.ORIGINS[origin_i]["name"]
-	origin_desc.text = "Regiment — %s: %s" % [GameState.ORIGINS[origin_i]["name"], GameState.ORIGINS[origin_i]["desc"]]
+	origin_desc.text = "%s — %s" % [cls["tagline"], GameState.ORIGINS[origin_i]["desc"]]
 
 	var keep_i := clampi(int(p.get("keepsake_idx", 0)), 0, GameState.KEEPSAKES.size() - 1)
 	keepsake_val.text = GameState.KEEPSAKES[keep_i]["name"]
@@ -101,10 +118,18 @@ func sync_ui_from_profile() -> void:
 
 	if preview_rig != null:
 		preview_rig.apply_character_profile(p)
+		var has_shield := bool(cls["shield"])
+		preview_rig.apply_equipment_visuals(String(cls["weapon"]), 1 if has_shield else 0, 0 if has_shield else 1)
+		if _swing_timer <= 0.0:
+			preview_rig.play_anim("Idle" if has_shield else "Idle_TwoHand")
 
 
 func _wire_buttons() -> void:
 	name_input.text_changed.connect(func(new_text: String): GameState.character_profile["name"] = new_text)
+
+	var class_row := get_node("MainPanel/HBox/RightColumn/ClassRow")
+	(class_row.get_node("PrevBtn") as Button).pressed.connect(func(): _step_class(-1))
+	(class_row.get_node("NextBtn") as Button).pressed.connect(func(): _step_class(1))
 
 	_bind_cycle("OriginRow", "origin_idx", GameState.ORIGINS.size())
 	_bind_cycle("KeepsakeRow", "keepsake_idx", GameState.KEEPSAKES.size())
@@ -129,15 +154,28 @@ func _wire_buttons() -> void:
 	)
 	$MainPanel/HBox/LeftColumn/PreviewControls/SwingBtn.pressed.connect(func():
 		if preview_rig != null:
-			preview_rig.play_anim("AttackLight1", 1.0, true)
-			_swing_timer = 0.45
-			SoundManager.play("sword_swing", -3.0, GameState.get_voice_pitch())
+			preview_rig.play_anim("AttackHeavy", 1.0, true)
+			_swing_timer = 0.60
+			SoundManager.play("sword_heavy", -3.0, GameState.get_voice_pitch())
 	)
 
 	# Bottom bar actions
 	$MainPanel/HBox/RightColumn/ActionRow/RandomizeButton.pressed.connect(_on_randomize_pressed)
 	$MainPanel/HBox/RightColumn/ActionRow/BackButton.pressed.connect(_on_back_pressed)
 	$MainPanel/HBox/RightColumn/ActionRow/EmbarkButton.pressed.connect(_on_embark_pressed)
+
+
+func _step_class(delta_step: int) -> void:
+	var p := GameState.character_profile
+	var cur := int(p.get("class_idx", 0))
+	var next_i := posmod(cur + delta_step, GameState.CLASSES.size())
+	p["class_idx"] = next_i
+	var cls := GameState.CLASSES[next_i]
+	p["hair_style_idx"] = int(cls["default_head"])
+	p["cloak_idx"] = int(cls["default_cloak"])
+	p["armor_idx"] = int(cls["default_armor"])
+	sync_ui_from_profile()
+	SoundManager.play("stance_shift", -4.0)
 
 
 func _bind_cycle(row_name: String, key: String, count: int, preview_voice: bool = false) -> void:
@@ -161,6 +199,7 @@ func _step_option(key: String, delta_step: int, count: int, preview_voice: bool)
 
 func _on_randomize_pressed() -> void:
 	var p := GameState.character_profile
+	p["class_idx"] = randi() % GameState.CLASSES.size()
 	p["origin_idx"] = randi() % GameState.ORIGINS.size()
 	p["keepsake_idx"] = randi() % GameState.KEEPSAKES.size()
 	p["hair_style_idx"] = randi() % GameState.HAIR_STYLES.size()

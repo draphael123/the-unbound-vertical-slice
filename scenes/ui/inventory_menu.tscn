@@ -1,0 +1,118 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/inventory_menu.gd" id="1_inv"]
+
+[node name="InventoryMenu" type="PanelContainer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -430.0
+offset_top = -270.0
+offset_right = 430.0
+offset_bottom = 270.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_inv")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.84, 0.54, 1)
+theme_override_font_sizes/font_size = 24
+text = "ARMORY  &  EQUIP  LOAD"
+horizontal_alignment = 1
+
+[node name="LoadBarRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LoadLabel" type="Label" parent="VBox/LoadBarRow"]
+custom_minimum_size = Vector2(230, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "EQUIP LOAD: 18.5 / 25.0 kg"
+
+[node name="LoadBar" type="ProgressBar" parent="VBox/LoadBarRow"]
+custom_minimum_size = Vector2(220, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+value = 50.0
+show_percentage = false
+
+[node name="RollTierLabel" type="Label" parent="VBox/LoadBarRow"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "MID ROLL (Balanced)"
+horizontal_alignment = 2
+
+[node name="StatsSummary" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.88, 1)
+theme_override_font_sizes/font_size = 13
+text = "Class: Garrison Knight  |  Light: 22  |  Heavy: 42"
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="WeaponCol" type="VBoxContainer" parent="VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.35
+theme_override_constants/separation = 6
+
+[node name="WeaponTitle" type="Label" parent="VBox/Columns/WeaponCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.80, 0.52, 1)
+theme_override_font_sizes/font_size = 15
+text = "RIGHT HAND  —  WEAPONS"
+
+[node name="WeaponList" type="VBoxContainer" parent="VBox/Columns/WeaponCol"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="GearCol" type="VBoxContainer" parent="VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="OffhandTitle" type="Label" parent="VBox/Columns/GearCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.80, 0.52, 1)
+theme_override_font_sizes/font_size = 15
+text = "OFFHAND  &  GRIP  STANCE"
+
+[node name="ShieldButton" type="Button" parent="VBox/Columns/GearCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Kite Shield: EQUIPPED"
+
+[node name="StanceButton" type="Button" parent="VBox/Columns/GearCol"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "Grip Stance: ONE-HANDED"
+
+[node name="ArmorTitle" type="Label" parent="VBox/Columns/GearCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.80, 0.52, 1)
+theme_override_font_sizes/font_size = 15
+text = "ARMOR  WEIGHT  CLASS"
+
+[node name="ArmorList" type="VBoxContainer" parent="VBox/Columns/GearCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CloseButton" type="Button" parent="VBox"]
+custom_minimum_size = Vector2(220, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Close Armory"

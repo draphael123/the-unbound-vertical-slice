@@ -78,6 +78,39 @@ def build_barricade():
     )
 
 
+def build_loot_chest():
+    gl.clear_scene()
+    wood = gl.make_mat("Mat_ChestWood", (0.20, 0.13, 0.09, 1.0), metallic=0.05, roughness=0.88)
+    iron = gl.make_mat("Mat_ChestIron", (0.19, 0.21, 0.25, 1.0), metallic=0.82, roughness=0.38)
+    gold = gl.make_mat("Mat_ChestGold", (0.86, 0.68, 0.28, 1.0), metallic=0.88, roughness=0.28)
+
+    base_parts = [
+        gl.create_box("ChestBody", (0.96, 0.58, 0.46), (0.0, 0.0, 0.23), mat=wood, bevel=0.025),
+        gl.create_box("BandL", (0.09, 0.62, 0.48), (-0.34, 0.0, 0.24), mat=iron, bevel=0.01),
+        gl.create_box("BandR", (0.09, 0.62, 0.48), (0.34, 0.0, 0.24), mat=iron, bevel=0.01),
+        gl.create_box("LockPlate", (0.18, 0.06, 0.16), (0.0, -0.30, 0.34), mat=gold, bevel=0.01),
+    ]
+    gl.apply_transforms(base_parts)
+    base_mesh = gl.join_objects(base_parts, "ChestBase")
+
+    lid_parts = [
+        gl.create_box("LidTop", (1.00, 0.62, 0.22), (0.0, 0.0, 0.56), mat=wood, bevel=0.04, taper_top=0.84),
+        gl.create_box("LidBandL", (0.09, 0.65, 0.24), (-0.34, 0.0, 0.56), mat=iron, bevel=0.01, taper_top=0.84),
+        gl.create_box("LidBandR", (0.09, 0.65, 0.24), (0.34, 0.0, 0.56), mat=iron, bevel=0.01, taper_top=0.84),
+        gl.create_box("LidClasp", (0.14, 0.06, 0.12), (0.0, -0.32, 0.49), mat=gold, bevel=0.01),
+    ]
+    gl.apply_transforms(lid_parts)
+    lid_mesh = gl.join_objects(lid_parts, "ChestLid")
+
+    gl.save_and_export(
+        os.path.join(PROJECT_ROOT, "blender", "loot_chest.blend"),
+        os.path.join(PROJECT_ROOT, "assets", "models", "loot_chest.glb"),
+        [base_mesh, lid_mesh],
+    )
+
+
 if __name__ == "__main__":
     build_gothic_pillar()
     build_barricade()
+    build_loot_chest()
+

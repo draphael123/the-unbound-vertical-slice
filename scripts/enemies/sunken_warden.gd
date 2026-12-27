@@ -114,16 +114,21 @@ func _enemy_physics(delta: float) -> void:
 func _do_approach(delta: float) -> void:
 	face_player()
 	var dist := absf(player_ref.global_position.x - global_position.x)
-	var speed := move_speed * (1.22 if phase == 2 else 1.0)
+	var speed := move_speed * (1.24 if phase == 2 else 1.0)
 
 	# Choose attack based on distance and phase
-	if phase == 2 and dist > 6.2 and dist < 12.0 and randf() < 0.03:
+	if phase == 2 and dist > 6.2 and dist < 12.0 and randf() < 0.032:
 		_start_leap_slam()
+		return
+	if phase == 2 and dist <= 2.2 and randf() < 0.045:
+		# Phase 2 Backstep Sweep to punish hugging the boss
+		velocity.x = -float(facing) * 6.4
+		_start_melee("cleave")
 		return
 	if dist <= 3.1:
 		_start_melee("cleave")
 		return
-	if dist <= 4.8 and randf() < 0.04:
+	if dist <= 4.8 and randf() < 0.045:
 		_start_melee("slam")
 		return
 
@@ -187,6 +192,7 @@ func _do_attack(delta: float) -> void:
 		_state_timer = 0.42
 		model_rig.play_anim("Windup", 1.3, true)
 		model_rig.flash_hit(Color(1.0, 0.35, 0.15), 0.14)
+		VFXManager.spawn_telegraph_glint(global_position + Vector3(float(facing) * 0.8, 2.55, 0.0), Color(1.0, 0.35, 0.14))
 		return
 
 	boss_state = BossState.RECOVER
@@ -208,13 +214,13 @@ func _trigger_shockwave_landing() -> void:
 	_current_move = "shockwave"
 	_combo_follow_up = false
 	_state_timer = 0.22
-	# Unparryable ground shockwave — encourages Dodge Roll!
 	shockwave_hitbox.configure(30.0, 40.0, 10.0, false)
 	shockwave_hitbox.set_active(true)
 	model_rig.play_anim("AttackHeavy", 1.0, true)
 	SoundManager.play("boss_roar", 0.5, 0.80, 0.03)
 	VFXManager.spawn_shockwave(global_position, 3.3, Color(1.0, 0.42, 0.15))
 	GameState.request_camera_shake(0.55, 0.32)
+	SettingsManager.trigger_rumble(0.65, 0.90, 0.28)
 
 
 func _cancel_active_attack() -> void:
@@ -233,10 +239,13 @@ func _on_boss_hp_changed(current_hp: float, max_hp: float) -> void:
 
 func _on_enemy_died() -> void:
 	GameState.boss_is_dead = true
+	GameState.skill_points += 1
+	GameState.skills_changed.emit()
 	GameState.boss_defeated.emit(boss_name)
 	SoundManager.play("sanctuary_rest", 0.0, 0.82, 0.0)
 	GameState.request_camera_shake(0.6, 0.45)
-	GameState.banner_requested.emit("COMMANDER UNBOUND", "The Siege-Warden has fallen (+500 Soul-Ash)", Color(0.95, 0.84, 0.48))
+	SettingsManager.trigger_rumble(0.8, 1.0, 0.35)
+	GameState.banner_requested.emit("COMMANDER UNBOUND", "The Siege-Warden has fallen (+500 Soul-Ash • +1 Skill Point)", Color(0.95, 0.84, 0.48))
 
 
 func _on_enemy_reset() -> void:

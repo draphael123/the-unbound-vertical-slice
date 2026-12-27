@@ -1,7 +1,7 @@
 class_name SettingsMenu
 extends PanelContainer
 ## Reusable 4-tab dark-gothic Settings panel (Display, Audio, Gameplay, Controls).
-## Used by both the Title Screen and the In-Game Esc Pause Menu.
+## Manages 34 live settings across Display, Audio, Combat/Gamepad, and Custom Keybinds.
 
 signal closed()
 
@@ -29,15 +29,19 @@ signal closed()
 @onready var sfx_value: Label = $VBox/Tabs/Audio/SfxRow/SfxValue
 @onready var ui_slider: HSlider = $VBox/Tabs/Audio/UiRow/UiSlider
 @onready var ui_value: Label = $VBox/Tabs/Audio/UiRow/UiValue
+@onready var footstep_slider: HSlider = $VBox/Tabs/Audio/FootstepRow/FootstepSlider
+@onready var footstep_value: Label = $VBox/Tabs/Audio/FootstepRow/FootstepValue
 @onready var mute_unfocused_check: CheckButton = $VBox/Tabs/Audio/MuteUnfocusedRow/MuteCheck
 @onready var test_audio_btn: Button = $VBox/Tabs/Audio/TestAudioButton
 
-# --- Gameplay Tab ---
+# --- Gameplay & Gamepad Tab ---
 @onready var difficulty_option: OptionButton = $VBox/Tabs/Gameplay/Scroll/List/DifficultyRow/DifficultyOption
 @onready var parry_option: OptionButton = $VBox/Tabs/Gameplay/Scroll/List/ParryRow/ParryOption
 @onready var shake_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/ShakeRow/ShakeSlider
 @onready var shake_value: Label = $VBox/Tabs/Gameplay/Scroll/List/ShakeRow/ShakeValue
 @onready var hitstop_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/HitstopRow/HitstopCheck
+@onready var hitstop_scale_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/HitstopScaleRow/HitstopScaleSlider
+@onready var hitstop_scale_value: Label = $VBox/Tabs/Gameplay/Scroll/List/HitstopScaleRow/HitstopScaleValue
 @onready var dmg_num_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/DmgNumRow/DmgNumCheck
 @onready var fov_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/FovRow/FovSlider
 @onready var fov_value: Label = $VBox/Tabs/Gameplay/Scroll/List/FovRow/FovValue
@@ -46,6 +50,13 @@ signal closed()
 @onready var hint_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/HintRow/HintCheck
 @onready var fps_counter_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/FpsCounterRow/FpsCounterCheck
 @onready var skip_intro_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/SkipIntroRow/SkipIntroCheck
+@onready var prompt_style_option: OptionButton = $VBox/Tabs/Gameplay/Scroll/List/PromptStyleRow/PromptStyleOption
+@onready var rumble_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/RumbleRow/RumbleCheck
+@onready var rumble_str_slider: HSlider = $VBox/Tabs/Gameplay/Scroll/List/RumbleStrRow/RumbleStrSlider
+@onready var rumble_str_value: Label = $VBox/Tabs/Gameplay/Scroll/List/RumbleStrRow/RumbleStrValue
+@onready var auto_face_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/AutoFaceRow/AutoFaceCheck
+@onready var idle_var_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/IdleVarRow/IdleVarCheck
+@onready var equip_hud_check: CheckButton = $VBox/Tabs/Gameplay/Scroll/List/EquipHudRow/EquipHudCheck
 
 # --- Controls Tab ---
 @onready var rebind_status: Label = $VBox/Tabs/Controls/RebindStatus
@@ -58,7 +69,7 @@ signal closed()
 
 var _syncing: bool = false
 var _listening_action: String = ""
-var _keybind_buttons: Dictionary = {}  # action -> Button
+var _keybind_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -140,6 +151,12 @@ func _populate_dropdowns() -> void:
 	parry_option.add_item("Tight (0.16s)", 0)
 	parry_option.add_item("Standard (0.20s)", 1)
 	parry_option.add_item("Forgiving (0.28s)", 2)
+
+	prompt_style_option.clear()
+	prompt_style_option.add_item("Auto-Detect Device", 0)
+	prompt_style_option.add_item("Keyboard & Mouse", 1)
+	prompt_style_option.add_item("Xbox Controller", 2)
+	prompt_style_option.add_item("PlayStation Controller", 3)
 
 
 func _build_keybind_rows() -> void:
@@ -263,6 +280,12 @@ func _wire_signals() -> void:
 		SettingsManager.ui_volume = val / 100.0
 		_commit()
 	)
+	footstep_slider.value_changed.connect(func(val: float):
+		_update_value_labels()
+		if _syncing: return
+		SettingsManager.footstep_volume = val / 100.0
+		_commit()
+	)
 	mute_unfocused_check.toggled.connect(func(on: bool):
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
@@ -271,9 +294,10 @@ func _wire_signals() -> void:
 	)
 	test_audio_btn.pressed.connect(func():
 		SoundManager.play("parry_clang", -2.0, 1.0, 0.0)
+		SettingsManager.trigger_rumble(0.5, 0.7, 0.16)
 	)
 
-	# Gameplay
+	# Gameplay & Gamepad
 	difficulty_option.item_selected.connect(func(idx: int):
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
@@ -296,6 +320,12 @@ func _wire_signals() -> void:
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
 		SettingsManager.hitstop_enabled = on
+		_commit()
+	)
+	hitstop_scale_slider.value_changed.connect(func(val: float):
+		_update_value_labels()
+		if _syncing: return
+		SettingsManager.hitstop_scale = val / 100.0
 		_commit()
 	)
 	dmg_num_check.toggled.connect(func(on: bool):
@@ -332,6 +362,44 @@ func _wire_signals() -> void:
 		if _syncing: return
 		SoundManager.play("ui_click", -5.0)
 		SettingsManager.skip_intro_slides = on
+		_commit()
+	)
+	prompt_style_option.item_selected.connect(func(idx: int):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.prompt_style_idx = idx
+		_commit()
+	)
+	rumble_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.rumble_enabled = on
+		_commit()
+		if on:
+			SettingsManager.trigger_rumble(0.4, 0.5, 0.14)
+	)
+	rumble_str_slider.value_changed.connect(func(val: float):
+		_update_value_labels()
+		if _syncing: return
+		SettingsManager.rumble_strength = val / 100.0
+		_commit()
+	)
+	auto_face_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.auto_face_target = on
+		_commit()
+	)
+	idle_var_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.idle_variants_enabled = on
+		_commit()
+	)
+	equip_hud_check.toggled.connect(func(on: bool):
+		if _syncing: return
+		SoundManager.play("ui_click", -5.0)
+		SettingsManager.show_equip_load_hud = on
 		_commit()
 	)
 
@@ -380,18 +448,26 @@ func sync_from_manager() -> void:
 	music_slider.value = SettingsManager.music_volume * 100.0
 	sfx_slider.value = SettingsManager.sfx_volume * 100.0
 	ui_slider.value = SettingsManager.ui_volume * 100.0
+	footstep_slider.value = SettingsManager.footstep_volume * 100.0
 	mute_unfocused_check.button_pressed = SettingsManager.mute_unfocused
 
 	difficulty_option.select(clampi(SettingsManager.difficulty_idx, 0, 2))
 	parry_option.select(clampi(SettingsManager.parry_window_idx, 0, 2))
 	shake_slider.value = SettingsManager.screen_shake_scale * 100.0
 	hitstop_check.button_pressed = SettingsManager.hitstop_enabled
+	hitstop_scale_slider.value = SettingsManager.hitstop_scale * 100.0
 	dmg_num_check.button_pressed = SettingsManager.show_damage_numbers
 	fov_slider.value = SettingsManager.camera_fov
 	lookahead_slider.value = SettingsManager.camera_lookahead_scale * 100.0
 	hint_check.button_pressed = SettingsManager.show_controls_hint
 	fps_counter_check.button_pressed = SettingsManager.show_fps_counter
 	skip_intro_check.button_pressed = SettingsManager.skip_intro_slides
+	prompt_style_option.select(clampi(SettingsManager.prompt_style_idx, 0, 3))
+	rumble_check.button_pressed = SettingsManager.rumble_enabled
+	rumble_str_slider.value = SettingsManager.rumble_strength * 100.0
+	auto_face_check.button_pressed = SettingsManager.auto_face_target
+	idle_var_check.button_pressed = SettingsManager.idle_variants_enabled
+	equip_hud_check.button_pressed = SettingsManager.show_equip_load_hud
 
 	_update_value_labels()
 	_refresh_keybind_labels()
@@ -405,9 +481,12 @@ func _update_value_labels() -> void:
 	music_value.text = "%d%%" % int(round(music_slider.value))
 	sfx_value.text = "%d%%" % int(round(sfx_slider.value))
 	ui_value.text = "%d%%" % int(round(ui_slider.value))
+	footstep_value.text = "%d%%" % int(round(footstep_slider.value))
 	shake_value.text = "%d%%" % int(round(shake_slider.value))
+	hitstop_scale_value.text = "%d%%" % int(round(hitstop_scale_slider.value))
 	fov_value.text = "%d°" % int(round(fov_slider.value))
 	lookahead_value.text = "%d%%" % int(round(lookahead_slider.value))
+	rumble_str_value.text = "%d%%" % int(round(rumble_str_slider.value))
 
 
 func _start_rebind(action_name: String) -> void:

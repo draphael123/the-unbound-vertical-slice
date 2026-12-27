@@ -111,6 +111,19 @@ func _cancel_active_attack() -> void:
 	pass
 
 
+func receive_riposte(damage: float, hit_dir: float) -> void:
+	## Called by Player during a dedicated Riposte Finisher against a staggered enemy.
+	if is_dead:
+		return
+	is_staggered = false
+	_stagger_timer = 0.0
+	VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.2, 0.0), Color(1.0, 0.88, 0.30), 28, 8.5)
+	VFXManager.spawn_damage_number(global_position + Vector3(0.0, 0.35, 0.0), "RIPOSTE  %d!" % int(round(damage)), Color(1.0, 0.90, 0.32), true)
+	health.apply_damage(damage, 0.0, hit_dir)
+	velocity.x = hit_dir * (4.0 if is_boss else 8.5)
+	model_rig.flash_hit(Color(1.0, 0.92, 0.40), 0.22)
+
+
 func _on_hit_received(hitbox: Hitbox) -> void:
 	if is_dead:
 		return
