@@ -15,6 +15,13 @@ var _target_gate_y: float = 0.0
 
 func _ready() -> void:
 	_build_visuals()
+	if GameState.shortcut_unlocked:
+		is_open = true
+		gate_body.set_collision_layer_value(1, false)
+		_target_gate_y = 3.6
+		gate_visual.position.y = 3.6
+		if lever_handle != null:
+			lever_handle.rotation_degrees.z = -42.0
 
 
 func _process(delta: float) -> void:
@@ -47,6 +54,7 @@ func interact(player: Player) -> void:
 	SoundManager.play("gate_open", -1.5, 1.0, 0.02)
 	GameState.request_camera_shake(0.28, 0.35)
 	GameState.banner_requested.emit("SHORTCUT OPENED", "The path between Watch-Holdout and the Siege Gate is clear.", Color(0.95, 0.84, 0.48))
+	SaveManager.save_current_slot()
 
 
 func _build_visuals() -> void:

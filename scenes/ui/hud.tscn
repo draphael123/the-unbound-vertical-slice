@@ -33,6 +33,15 @@ content_margin_bottom = 14.0
 process_mode = 3
 script = ExtResource("1_hud")
 
+[node name="LowHpOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.55, 0.04, 0.04, 0)
+
 [node name="MarginTopLeft" type="MarginContainer" parent="."]
 offset_left = 22.0
 offset_top = 20.0
@@ -227,6 +236,24 @@ text = "Strength (Lv 1) — +15% Attack Damage"
 layout_mode = 2
 text = "Leave Watch-Holdout [Esc]"
 
+[node name="SaveBadge" type="Label" parent="."]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -38.0
+offset_right = -20.0
+offset_bottom = -14.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.95, 0.84, 0.52, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "SAVED  •  SLOT I"
+horizontal_alignment = 2
+
 [node name="PauseModal" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 8
@@ -234,10 +261,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -125.0
-offset_right = 180.0
-offset_bottom = 125.0
+offset_left = -190.0
+offset_top = -145.0
+offset_right = 190.0
+offset_bottom = 145.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -257,17 +284,21 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "Resume [Esc]"
 
+[node name="SaveNowButton" type="Button" parent="PauseModal/VBox"]
+layout_mode = 2
+text = "Save Progress"
+
 [node name="SettingsButton" type="Button" parent="PauseModal/VBox"]
 layout_mode = 2
 text = "Settings"
 
 [node name="TitleButton" type="Button" parent="PauseModal/VBox"]
 layout_mode = 2
-text = "Return to Title"
+text = "Save & Return to Title"
 
 [node name="QuitButton" type="Button" parent="PauseModal/VBox"]
 layout_mode = 2
-text = "Quit Game"
+text = "Save & Quit"
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
 visible = false

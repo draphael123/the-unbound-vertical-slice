@@ -90,6 +90,16 @@ func _do_chase(delta: float) -> void:
 		_state_timer = 0.48
 		model_rig.play_anim("Windup", 1.0, true)
 		model_rig.flash_hit(Color(1.0, 0.42, 0.25), 0.14)
+		VFXManager.spawn_telegraph_glint(global_position + Vector3(float(facing) * 0.45, 1.55, 0.0), Color(1.0, 0.36, 0.22))
+		SoundManager.play("telegraph_glint", -6.5)
+		return
+
+	# Prevent walking blindly off rampart ledges while chasing
+	var max_leash := patrol_range + 3.2
+	var next_x := global_position.x + float(facing) * chase_speed * delta
+	if absf(next_x - spawn_position.x) > max_leash:
+		velocity.x = move_toward(velocity.x, 0.0, 28.0 * delta)
+		model_rig.play_anim("Idle")
 		return
 
 	velocity.x = move_toward(velocity.x, float(facing) * chase_speed, 28.0 * delta)

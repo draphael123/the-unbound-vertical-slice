@@ -1,18 +1,20 @@
 class_name IntroScreen
 extends Control
-## Gothic Title Screen -> Salt-style Character Creator -> Atmospheric Lore Intro sequence.
-## Launches first (run/main_scene).
+## Gothic Title Screen -> Continue / Save Slots / Character Creator -> Personalized Lore Intro.
 
 const MAIN_SCENE_PATH := "res://scenes/main.tscn"
 
 @onready var emblem: TextureRect = $TitleContainer/Emblem
 @onready var title_container: VBoxContainer = $TitleContainer
+@onready var continue_btn: Button = $TitleContainer/ButtonList/ContinueButton
 @onready var start_btn: Button = $TitleContainer/ButtonList/StartButton
+@onready var saves_btn: Button = $TitleContainer/ButtonList/SaveSlotsButton
 @onready var quick_play_btn: Button = $TitleContainer/ButtonList/QuickPlayButton
 @onready var settings_btn: Button = $TitleContainer/ButtonList/SettingsButton
 @onready var quit_btn: Button = $TitleContainer/ButtonList/QuitButton
 
 @onready var character_creator: CharacterCreator = $CharacterCreator
+@onready var save_slots_menu: SaveSlotsMenu = $SaveSlotsMenu
 
 @onready var lore_container: VBoxContainer = $LoreContainer
 @onready var lore_heading: Label = $LoreContainer/LoreHeading
@@ -26,32 +28,55 @@ var _lore_slides: Array[Dictionary] = []
 var _in_lore_intro: bool = false
 var _slide_index: int = 0
 var _is_transitioning: bool = false
+var _pending_new_slot: int = 1
 var _time: float = 0.0
 var _auto_advance_timer: float = 0.0
 
 
 func _ready() -> void:
 	get_tree().paused = false
+	SaveManager.in_active_game = false
 	character_creator.visible = false
+	save_slots_menu.visible = false
 	lore_container.visible = false
 	settings_menu.visible = false
 	fade_overlay.color = Color(0.02, 0.02, 0.03, 1.0)
 
+	continue_btn.pressed.connect(_on_continue_pressed)
 	start_btn.pressed.connect(_on_start_pressed)
-	quick_play_btn.pressed.connect(_launch_game)
+	saves_btn.pressed.connect(_on_save_slots_pressed)
+	quick_play_btn.pressed.connect(_on_quick_play_pressed)
 	settings_btn.pressed.connect(_on_settings_pressed)
 	quit_btn.pressed.connect(func(): get_tree().quit())
 	if OS.has_feature("web"):
 		quit_btn.visible = false
 
 	character_creator.embark_requested.connect(_on_creator_embark)
-	character_creator.back_requested.connect(_on_creator_back)
-	settings_menu.closed.connect(_on_settings_closed)
+	character_creator.back_requested.connect(_on_subpanel_back)
+	save_slots_menu.load_slot_requested.connect(_on_load_slot)
+	save_slots_menu.new_slot_requested.connect(_on_new_hero_in_slot)
+	save_slots_menu.closed.connect(_on_subpanel_back)
+	settings_menu.closed.connect(_on_subpanel_back)
+
+	_refresh_continue_button()
 
 	# Fade in smoothly from darkness
 	var tw := create_tween()
 	tw.tween_property(fade_overlay, "color:a", 0.0, 0.85)
-	start_btn.grab_focus()
+	if continue_btn.visible:
+		continue_btn.grab_focus()
+	else:
+		start_btn.grab_focus()
+
+
+func _refresh_continue_button() -> void:
+	var recent := SaveManager.get_most_recent_slot()
+	if recent > 0:
+		var info := SaveManager.get_slot_summary(recent)
+		continue_btn.text = "Continue  (%s • Lv.%d)" % [info["name"], int(info["level"])]
+		continue_btn.visible = true
+	else:
+		continue_btn.visible = false
 
 
 func _process(delta: float) -> void:
@@ -71,14 +96,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			if settings_menu.is_listening_for_key():
 				return
 			settings_menu.visible = false
-			_on_settings_closed()
+			_on_subpanel_back()
+			get_viewport().set_input_as_handled()
+		return
+
+	if save_slots_menu.visible:
+		if event.is_action_pressed("ui_cancel"):
+			save_slots_menu.visible = false
+			_on_subpanel_back()
 			get_viewport().set_input_as_handled()
 		return
 
 	if character_creator.visible:
 		if event.is_action_pressed("ui_cancel"):
 			character_creator.visible = false
-			_on_creator_back()
+			_on_subpanel_back()
 			get_viewport().set_input_as_handled()
 		return
 
@@ -87,7 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_launch_game()
+		_transition_to_main()
 		return
 
 	var advance := (
@@ -100,25 +132,68 @@ func _unhandled_input(event: InputEvent) -> void:
 		_advance_lore_slide()
 
 
+func _on_continue_pressed() -> void:
+	if _is_transitioning:
+		return
+	var recent := SaveManager.get_most_recent_slot()
+	if recent > 0:
+		SoundManager.play("save_chime", -3.0, 1.0, 0.0)
+		_on_load_slot(recent)
+
+
 func _on_start_pressed() -> void:
 	if _is_transitioning:
 		return
+	_pending_new_slot = SaveManager.get_first_empty_slot()
 	SoundManager.play("ui_click", -4.0)
 	title_container.visible = false
 	character_creator.open_creator()
 
 
-func _on_creator_back() -> void:
+func _on_save_slots_pressed() -> void:
+	if _is_transitioning:
+		return
+	SoundManager.play("ui_click", -4.0)
+	title_container.visible = false
+	save_slots_menu.open_menu()
+
+
+func _on_new_hero_in_slot(slot_id: int) -> void:
+	_pending_new_slot = slot_id
+	title_container.visible = false
+	character_creator.open_creator()
+
+
+func _on_load_slot(slot_id: int) -> void:
+	if _is_transitioning:
+		return
+	if SaveManager.load_slot(slot_id):
+		_transition_to_main()
+
+
+func _on_quick_play_pressed() -> void:
+	if _is_transitioning:
+		return
+	SaveManager.start_new_in_slot(SaveManager.get_first_empty_slot())
+	_transition_to_main()
+
+
+func _on_subpanel_back() -> void:
+	_refresh_continue_button()
 	title_container.visible = true
 	title_container.modulate.a = 1.0
-	start_btn.grab_focus()
+	if continue_btn.visible:
+		continue_btn.grab_focus()
+	else:
+		start_btn.grab_focus()
 
 
 func _on_creator_embark() -> void:
 	if _is_transitioning:
 		return
+	SaveManager.start_new_in_slot(_pending_new_slot)
 	if SettingsManager.skip_intro_slides:
-		_launch_game()
+		_transition_to_main()
 		return
 	_is_transitioning = true
 	_in_lore_intro = true
@@ -176,16 +251,15 @@ func _advance_lore_slide() -> void:
 
 	_slide_index += 1
 	if _slide_index >= _lore_slides.size():
-		_launch_game()
+		_transition_to_main()
 	else:
 		_show_current_slide()
 
 
-func _launch_game() -> void:
+func _transition_to_main() -> void:
 	SoundManager.play("sanctuary_rest", -4.0, 0.9, 0.0)
 	_is_transitioning = true
 	_in_lore_intro = false
-	GameState.reset_run()
 	var tw := create_tween()
 	tw.tween_property(fade_overlay, "color:a", 1.0, 0.55)
 	await tw.finished
@@ -197,8 +271,3 @@ func _on_settings_pressed() -> void:
 	title_container.visible = false
 	settings_menu.sync_from_manager()
 	settings_menu.visible = true
-
-
-func _on_settings_closed() -> void:
-	title_container.visible = true
-	settings_btn.grab_focus()

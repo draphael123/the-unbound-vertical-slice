@@ -49,6 +49,9 @@ var is_in_menu: bool = false
 var _stamina_delay_timer: float = 0.0
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
+var _menu_grace_timer: float = 0.0
+var _footstep_timer: float = 0.0
+var _was_on_floor: bool = true
 var _state_timer: float = 0.0
 var _parry_timer: float = 0.0
 var _combo_step: int = 0
@@ -58,6 +61,13 @@ var _attack_stage: String = ""  # "windup", "active", "recovery"
 var _attack_is_heavy: bool = false
 var _heal_applied: bool = false
 var _nearby_interactables: Array[Node] = []
+
+
+func set_in_menu(active: bool) -> void:
+	is_in_menu = active
+	if not active:
+		# Prevent the click that closed a menu from triggering an immediate sword swing!
+		_menu_grace_timer = 0.20
 
 
 func _ready() -> void:
@@ -81,7 +91,7 @@ func _ready() -> void:
 	health.reset_full()
 	current_stamina = max_stamina
 	stamina_changed.emit(current_stamina, max_stamina)
-	GameState.spawn_position = Vector3(global_position.x, global_position.y, 0.0)
+	global_position = Vector3(GameState.spawn_position.x, GameState.spawn_position.y, 0.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -95,11 +105,19 @@ func _physics_process(delta: float) -> void:
 		model_rig.play_anim("Idle")
 		return
 
+	if _menu_grace_timer > 0.0:
+		_menu_grace_timer -= delta
+
 	_update_timers(delta)
 	_update_interact_prompt()
 
-	# Gravity applies in all states
-	if not is_on_floor():
+	# Gravity & landing detection
+	var on_floor_now := is_on_floor()
+	if on_floor_now and not _was_on_floor and velocity.y <= -4.5:
+		SoundManager.play("land_stone", -4.5)
+	_was_on_floor = on_floor_now
+
+	if not on_floor_now:
 		velocity.y -= gravity * delta
 	else:
 		_coyote_timer = coyote_time
@@ -144,15 +162,15 @@ func _update_timers(delta: float) -> void:
 
 
 func _process_locomotion(delta: float) -> void:
-	# Interaction check (Sanctuary, Lever, Fog Gate, Salt Echo)
-	if Input.is_action_just_pressed("interact"):
+	# Interaction check (Watch-Holdout, Lever, Mist, Soul-Ash)
+	if _menu_grace_timer <= 0.0 and Input.is_action_just_pressed("interact"):
 		var target := _get_closest_interactable()
 		if target != null and target.has_method("interact"):
 			target.interact(self)
 			return
 
 	# Block & Timed Parry
-	if Input.is_action_just_pressed("block"):
+	if _menu_grace_timer <= 0.0 and Input.is_action_just_pressed("block"):
 		is_blocking = true
 		_parry_timer = SettingsManager.get_parry_window()
 		model_rig.play_anim("Parry", 1.0, true)
@@ -163,20 +181,21 @@ func _process_locomotion(delta: float) -> void:
 		is_blocking = false
 
 	# Action triggers (Roll, Heal, Light/Heavy Attack)
-	if Input.is_action_just_pressed("dodge") and is_on_floor() and _consume_stamina(roll_stamina_cost):
-		_start_roll()
-		return
-	if Input.is_action_just_pressed("heal") and is_on_floor() and GameState.current_flasks > 0:
-		_start_heal()
-		return
-	if Input.is_action_just_pressed("attack_heavy"):
-		if _consume_stamina(30.0):
-			_start_attack(true)
+	if _menu_grace_timer <= 0.0:
+		if Input.is_action_just_pressed("dodge") and is_on_floor() and _consume_stamina(roll_stamina_cost):
+			_start_roll()
 			return
-	if Input.is_action_just_pressed("attack_light"):
-		if _consume_stamina(16.0):
-			_start_attack(false)
+		if Input.is_action_just_pressed("heal") and is_on_floor() and GameState.current_flasks > 0:
+			_start_heal()
 			return
+		if Input.is_action_just_pressed("attack_heavy"):
+			if _consume_stamina(30.0):
+				_start_attack(true)
+				return
+		if Input.is_action_just_pressed("attack_light"):
+			if _consume_stamina(16.0):
+				_start_attack(false)
+				return
 
 	# Horizontal movement
 	var input_dir := Input.get_axis("move_left", "move_right")
@@ -188,9 +207,11 @@ func _process_locomotion(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 48.0 * delta)
 
-	# Jump with coyote time & jump buffering
+	# Jump with coyote time, jump buffering, and variable jump height!
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer_timer = jump_buffer_time
+	if Input.is_action_just_released("jump") and velocity.y > 4.2:
+		velocity.y *= 0.56
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		velocity.y = jump_velocity
@@ -199,16 +220,23 @@ func _process_locomotion(delta: float) -> void:
 		is_blocking = false
 		SoundManager.play("jump", -6.0)
 
-	# Animations
+	# Animations & rhythmic armored stone footsteps
 	if not is_on_floor():
 		model_rig.play_anim("Jump")
+		_footstep_timer = 0.05
 	elif is_blocking:
 		if _parry_timer <= 0.0:
 			model_rig.play_anim("Block")
-	elif absf(velocity.x) > 0.4:
+		_footstep_timer = 0.1
+	elif absf(velocity.x) > 0.8:
 		model_rig.play_anim("Run")
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			_footstep_timer = 0.30
+			SoundManager.play("footstep_stone", -8.5)
 	else:
 		model_rig.play_anim("Idle")
+		_footstep_timer = 0.08
 
 
 func _start_roll() -> void:

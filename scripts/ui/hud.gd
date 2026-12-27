@@ -1,11 +1,11 @@
 class_name GameHUD
 extends CanvasLayer
-## Dark gothic Soulslike HUD: HP/Stamina/Flasks, Salt counter, Boss HP bar,
-## contextual interact prompts, Souls banners, Sanctuary Level-Up modal,
-## and Esc Pause Menu with live Settings.
+## Dark gothic Soulslike HUD: HP/Stamina/Flasks, Soul-Ash counter, Boss HP bar,
+## low-HP danger pulse, save badge, Watch-Holdout Level-Up modal, and Esc Pause Menu.
 
 const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 
+@onready var low_hp_overlay: ColorRect = $LowHpOverlay
 @onready var hp_bar: ProgressBar = $MarginTopLeft/VBox/HPBar
 @onready var stamina_bar: ProgressBar = $MarginTopLeft/VBox/StaminaBar
 @onready var flask_label: Label = $MarginTopLeft/VBox/FlaskLabel
@@ -13,6 +13,7 @@ const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 @onready var salt_label: Label = $MarginTopRight/VBox/SaltLabel
 @onready var level_label: Label = $MarginTopRight/VBox/LevelLabel
 @onready var fps_label: Label = $MarginTopRight/VBox/FpsLabel
+@onready var save_badge: Label = $SaveBadge
 @onready var prompt_label: Label = $PromptLabel
 
 @onready var boss_container: VBoxContainer = $BossBarContainer
@@ -32,25 +33,32 @@ const INTRO_SCENE_PATH := "res://scenes/ui/intro_screen.tscn"
 
 @onready var pause_modal: PanelContainer = $PauseModal
 @onready var resume_btn: Button = $PauseModal/VBox/ResumeButton
+@onready var save_now_btn: Button = $PauseModal/VBox/SaveNowButton
 @onready var pause_settings_btn: Button = $PauseModal/VBox/SettingsButton
 @onready var title_btn: Button = $PauseModal/VBox/TitleButton
 @onready var pause_quit_btn: Button = $PauseModal/VBox/QuitButton
 @onready var settings_menu: SettingsMenu = $SettingsMenu
 
 var _banner_timer: float = 0.0
+var _save_badge_timer: float = 0.0
+var _low_hp_ratio: float = 1.0
+var _pulse_time: float = 0.0
 var _active_player: Player = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	SaveManager.in_active_game = true
 	boss_container.visible = false
 	banner_panel.visible = false
 	sanctuary_modal.visible = false
 	pause_modal.visible = false
 	settings_menu.visible = false
+	save_badge.visible = false
+	low_hp_overlay.color = Color(0.55, 0.04, 0.04, 0.0)
 	prompt_label.text = ""
 
-	# Wire GameState & SettingsManager signals
+	# Wire GameState, SaveManager & SettingsManager signals
 	GameState.salt_changed.connect(_on_salt_changed)
 	GameState.stats_changed.connect(_refresh_modal)
 	GameState.flasks_changed.connect(_on_flasks_changed)
@@ -60,9 +68,10 @@ func _ready() -> void:
 	GameState.boss_health_changed.connect(_on_boss_health_changed)
 	GameState.boss_defeated.connect(_on_boss_defeated)
 	GameState.sanctuary_rested.connect(_on_sanctuary_rested)
+	SaveManager.game_saved.connect(_on_game_saved)
 	SettingsManager.settings_changed.connect(_apply_hud_settings)
 
-	# Wire Sanctuary Level-Up buttons
+	# Wire Watch-Holdout Level-Up buttons
 	vit_btn.pressed.connect(func(): GameState.try_level_up("vitality"))
 	end_btn.pressed.connect(func(): GameState.try_level_up("endurance"))
 	str_btn.pressed.connect(func(): GameState.try_level_up("strength"))
@@ -70,9 +79,13 @@ func _ready() -> void:
 
 	# Wire Pause Menu & Settings buttons
 	resume_btn.pressed.connect(_close_pause_menu)
+	save_now_btn.pressed.connect(func(): SaveManager.save_current_slot(true))
 	pause_settings_btn.pressed.connect(_open_pause_settings)
 	title_btn.pressed.connect(_return_to_title)
-	pause_quit_btn.pressed.connect(func(): get_tree().quit())
+	pause_quit_btn.pressed.connect(func():
+		SaveManager.save_current_slot(false)
+		get_tree().quit()
+	)
 	if OS.has_feature("web"):
 		pause_quit_btn.visible = false
 	settings_menu.closed.connect(_on_pause_settings_closed)
@@ -81,7 +94,6 @@ func _ready() -> void:
 	_on_flasks_changed(GameState.current_flasks, GameState.max_flasks)
 	_apply_hud_settings()
 
-	# Defer player & sanctuary signal wiring until scene tree is ready
 	call_deferred("_bind_scene_nodes")
 
 
@@ -101,8 +113,21 @@ func _bind_scene_nodes() -> void:
 
 
 func _process(delta: float) -> void:
+	_pulse_time += delta
 	if fps_label.visible:
 		fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+	# Subtle crimson low-HP danger edge pulse below 30% HP
+	if _low_hp_ratio > 0.0 and _low_hp_ratio < 0.30 and not get_tree().paused:
+		var pulse := 0.11 + 0.08 * sin(_pulse_time * 5.2)
+		low_hp_overlay.color.a = pulse
+	else:
+		low_hp_overlay.color.a = move_toward(low_hp_overlay.color.a, 0.0, delta * 0.8)
+
+	if _save_badge_timer > 0.0:
+		_save_badge_timer -= delta
+		if _save_badge_timer <= 0.0:
+			save_badge.visible = false
 
 	if _banner_timer > 0.0 and not get_tree().paused:
 		_banner_timer -= delta
@@ -139,6 +164,13 @@ func _apply_hud_settings() -> void:
 	]
 
 
+func _on_game_saved(slot_id: int) -> void:
+	var roman := ["I", "II", "III"]
+	save_badge.text = "SAVED  •  SLOT %s" % roman[clampi(slot_id - 1, 0, 2)]
+	save_badge.visible = true
+	_save_badge_timer = 2.0
+
+
 func _open_pause_menu() -> void:
 	SoundManager.play("ui_click", -5.0)
 	get_tree().paused = true
@@ -151,6 +183,8 @@ func _close_pause_menu() -> void:
 	pause_modal.visible = false
 	settings_menu.visible = false
 	get_tree().paused = false
+	if _active_player != null:
+		_active_player.set_in_menu(false)
 
 
 func _open_pause_settings() -> void:
@@ -166,14 +200,16 @@ func _on_pause_settings_closed() -> void:
 
 
 func _return_to_title() -> void:
+	SaveManager.save_current_slot(true)
+	SaveManager.in_active_game = false
 	get_tree().paused = false
-	GameState.reset_run()
 	get_tree().change_scene_to_file(INTRO_SCENE_PATH)
 
 
 func _on_player_hp_changed(current: float, maximum: float) -> void:
 	hp_bar.max_value = maximum
 	hp_bar.value = current
+	_low_hp_ratio = current / max(1.0, maximum)
 
 
 func _on_player_stamina_changed(current: float, maximum: float) -> void:
@@ -230,7 +266,7 @@ func _on_sanctuary_rested() -> void:
 
 func _open_sanctuary_modal(player: Player) -> void:
 	_active_player = player
-	player.is_in_menu = true
+	player.set_in_menu(true)
 	sanctuary_modal.visible = true
 	_refresh_modal()
 
@@ -238,7 +274,7 @@ func _open_sanctuary_modal(player: Player) -> void:
 func _close_sanctuary_modal() -> void:
 	sanctuary_modal.visible = false
 	if _active_player != null:
-		_active_player.is_in_menu = false
+		_active_player.set_in_menu(false)
 
 
 func _refresh_modal() -> void:

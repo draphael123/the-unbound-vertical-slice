@@ -118,6 +118,36 @@ func spawn_parry_ring(pos: Vector3) -> void:
 	tw.chain().tween_callback(ring.queue_free)
 
 
+func spawn_telegraph_glint(pos: Vector3, color: Color = Color(1.0, 0.36, 0.24)) -> void:
+	## Bright brief star-flash during an enemy's parryable attack windup!
+	var root := _get_world_root()
+	if root == null:
+		return
+
+	var glint := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22
+	sphere.height = 0.44
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.92)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 3.6
+	sphere.surface_set_material(0, mat)
+	glint.mesh = sphere
+	glint.scale = Vector3(0.3, 0.3, 0.3)
+	root.add_child(glint)
+	glint.global_position = Vector3(pos.x, pos.y, 0.35)
+
+	var tw := glint.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(glint, "scale", Vector3(2.2, 0.55, 0.55), 0.24)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.24)
+	tw.chain().tween_callback(glint.queue_free)
+
+
 func spawn_shockwave(pos: Vector3, radius: float = 3.2, color: Color = Color(1.0, 0.45, 0.16)) -> void:
 	spawn_hit_burst(pos + Vector3(0.0, 0.4, 0.0), color, 26, 8.5)
 	var root := _get_world_root()

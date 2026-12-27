@@ -3,8 +3,8 @@ extends Node
 ## AND seamless crossfading gothic wind ambience + boss battle music.
 
 const AUDIO_DIR := "res://assets/audio/"
-const POOL_SIZE := 10
-const UI_SOUNDS: Array[String] = ["ui_click", "level_up"]
+const POOL_SIZE := 12
+const UI_SOUNDS: Array[String] = ["ui_click", "level_up", "save_chime"]
 
 const SOUND_NAMES: Array[String] = [
 	"sword_swing",
@@ -24,6 +24,10 @@ const SOUND_NAMES: Array[String] = [
 	"boss_roar",
 	"ui_click",
 	"level_up",
+	"footstep_stone",
+	"land_stone",
+	"telegraph_glint",
+	"save_chime",
 ]
 
 var _streams: Dictionary = {}
@@ -34,6 +38,7 @@ var _ambience_player: AudioStreamPlayer = null
 var _boss_player: AudioStreamPlayer = null
 var _boss_music_active: bool = false
 var _music_blend: float = 0.0  # 0.0 = ambience wind, 1.0 = boss music
+var _web_audio_unlocked: bool = false
 
 
 func _ready() -> void:
@@ -67,6 +72,17 @@ func _ready() -> void:
 	if _ambience_player.stream != null:
 		_ambience_player.play()
 	_update_music_volumes()
+
+
+func _input(event: InputEvent) -> void:
+	# Browsers suspend WebAudio until the first user click/keypress; guarantee ambience resumes!
+	if _web_audio_unlocked:
+		return
+	if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventKey and (event as InputEventKey).pressed):
+		_web_audio_unlocked = true
+		if _ambience_player != null and _ambience_player.stream != null and not _ambience_player.playing:
+			_ambience_player.play()
+		_update_music_volumes()
 
 
 func _process(delta: float) -> void:

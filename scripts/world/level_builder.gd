@@ -21,6 +21,7 @@ func _ready() -> void:
 	_init_materials()
 	_build_gameplay_geometry()
 	_build_gothic_backdrop()
+	_build_foreground_silhouettes()
 	_build_torches()
 	_build_ambient_ash()
 	SettingsManager.settings_changed.connect(_apply_vfx_settings)
@@ -181,6 +182,34 @@ func _build_gothic_backdrop() -> void:
 		_add_decor_box(Vector3(wx, 6.2, -3.75), Vector3(1.15, 5.6, 0.15), window_mat)
 
 
+func _build_foreground_silhouettes() -> void:
+	# Subtle dark foreground stone pillars & hanging chains (Z = +4.1) for rich 2.5D Salt & Sanctuary depth
+	var fg_mat := StandardMaterial3D.new()
+	fg_mat.albedo_color = Color(0.035, 0.04, 0.055)
+	fg_mat.roughness = 0.98
+
+	for x_pos in [-7.5, 8.5, 24.5, 33.0, 49.5]:
+		_add_decor_box(Vector3(x_pos, 4.8, 4.3), Vector3(0.65, 11.0, 0.45), fg_mat)
+		_add_decor_box(Vector3(x_pos, 9.6, 4.2), Vector3(2.8, 0.55, 0.50), fg_mat)
+
+	# Hanging forged iron chains along upper ramparts & cathedral ceiling
+	var chain_mat := StandardMaterial3D.new()
+	chain_mat.albedo_color = Color(0.11, 0.12, 0.14)
+	chain_mat.metallic = 0.82
+	chain_mat.roughness = 0.45
+	for cx in [-2.0, 5.5, 13.0, 21.0, 35.5, 43.0, 47.5]:
+		var ch := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.04
+		cyl.bottom_radius = 0.04
+		cyl.height = 5.4
+		cyl.radial_segments = 6
+		cyl.surface_set_material(0, chain_mat)
+		ch.mesh = cyl
+		ch.position = Vector3(cx, 10.2, -1.9)
+		add_child(ch)
+
+
 func _build_torches() -> void:
 	var torch_positions: Array[Vector3] = [
 		Vector3(-6.0, 2.2, -1.6),
@@ -190,20 +219,28 @@ func _build_torches() -> void:
 		Vector3(15.0, 2.5, -1.6),
 		Vector3(25.5, 2.5, -1.6),
 		Vector3(36.0, 3.2, -1.8),
-		Vector3(46.0, 3.2, -1.8),
+		Vector3(42.0, 3.4, -1.8),
+		Vector3(47.5, 3.2, -1.8),
 	]
 
 	var bracket_mat := StandardMaterial3D.new()
 	bracket_mat.albedo_color = Color(0.15, 0.14, 0.16)
 	bracket_mat.metallic = 0.7
 
-	var flame_mat := StandardMaterial3D.new()
-	flame_mat.albedo_color = Color(1.0, 0.72, 0.30)
-	flame_mat.emission_enabled = true
-	flame_mat.emission = Color(1.0, 0.56, 0.16)
-	flame_mat.emission_energy_multiplier = 3.2
+	var warm_flame_mat := StandardMaterial3D.new()
+	warm_flame_mat.albedo_color = Color(1.0, 0.72, 0.30)
+	warm_flame_mat.emission_enabled = true
+	warm_flame_mat.emission = Color(1.0, 0.56, 0.16)
+	warm_flame_mat.emission_energy_multiplier = 3.2
+
+	var necro_flame_mat := StandardMaterial3D.new()
+	necro_flame_mat.albedo_color = Color(0.72, 0.52, 1.0)
+	necro_flame_mat.emission_enabled = true
+	necro_flame_mat.emission = Color(0.58, 0.34, 0.98)
+	necro_flame_mat.emission_energy_multiplier = 3.4
 
 	for pos in torch_positions:
+		var is_boss_zone := pos.x >= 32.0
 		var stick := MeshInstance3D.new()
 		var s_mesh := CylinderMesh.new()
 		s_mesh.top_radius = 0.06
@@ -216,20 +253,37 @@ func _build_torches() -> void:
 
 		var flame := MeshInstance3D.new()
 		var f_mesh := SphereMesh.new()
-		f_mesh.radius = 0.12
-		f_mesh.height = 0.28
-		f_mesh.surface_set_material(0, flame_mat)
+		f_mesh.radius = 0.13
+		f_mesh.height = 0.30
+		f_mesh.surface_set_material(0, necro_flame_mat if is_boss_zone else warm_flame_mat)
 		flame.mesh = f_mesh
 		flame.position = pos + Vector3(0.0, 0.12, 0.0)
 		add_child(flame)
 
 		var light := OmniLight3D.new()
 		light.position = pos + Vector3(0.0, 0.2, 0.8)
-		light.light_color = Color(1.0, 0.65, 0.30)
-		light.light_energy = 2.2
-		light.omni_range = 9.0
+		light.light_color = Color(0.64, 0.44, 1.0) if is_boss_zone else Color(1.0, 0.65, 0.30)
+		light.light_energy = 2.4 if is_boss_zone else 2.2
+		light.omni_range = 10.5 if is_boss_zone else 9.0
 		add_child(light)
 		_torch_lights.append(light)
+
+		# Subtle rising torch embers
+		var sparks := CPUParticles3D.new()
+		sparks.amount = 6
+		sparks.lifetime = 1.4
+		sparks.direction = Vector3(0.0, 1.0, 0.0)
+		sparks.spread = 24.0
+		sparks.initial_velocity_min = 0.45
+		sparks.initial_velocity_max = 1.05
+		sparks.gravity = Vector3(0.0, 0.15, 0.0)
+		var spark_mesh := BoxMesh.new()
+		spark_mesh.size = Vector3(0.045, 0.045, 0.045)
+		spark_mesh.surface_set_material(0, necro_flame_mat if is_boss_zone else warm_flame_mat)
+		sparks.mesh = spark_mesh
+		sparks.position = pos + Vector3(0.0, 0.22, 0.0)
+		add_child(sparks)
+		_ash_emitters.append(sparks)
 
 
 func _build_ambient_ash() -> void:

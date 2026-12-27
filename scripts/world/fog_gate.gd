@@ -17,6 +17,8 @@ func _ready() -> void:
 	_build_visual()
 	GameState.boss_defeated.connect(_on_boss_defeated)
 	GameState.sanctuary_rested.connect(_on_sanctuary_rested)
+	if GameState.boss_is_dead:
+		_on_boss_defeated("")
 
 
 func _process(delta: float) -> void:
@@ -28,11 +30,16 @@ func _process(delta: float) -> void:
 func get_prompt_text() -> String:
 	if GameState.boss_is_dead or is_sealed_for_fight:
 		return ""
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player != null and player.global_position.x > global_position.x:
+		return ""
 	return "[E] Cross the Necromantic Mist"
 
 
 func interact(player: Player) -> void:
 	if GameState.boss_is_dead or is_sealed_for_fight:
+		return
+	if player.global_position.x > global_position.x:
 		return
 
 	# Step through the fog wall into the boss arena

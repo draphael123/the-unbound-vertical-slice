@@ -16,6 +16,8 @@ enum BossState {
 
 @export var boss_name: String = "THE SIEGE-WARDEN"
 @export var move_speed: float = 3.8
+@export var arena_min_x: float = 32.5
+@export var arena_max_x: float = 50.8
 
 @onready var weapon_hitbox: Hitbox = $VisualPivot/WeaponHitbox
 @onready var shockwave_hitbox: Hitbox = $ShockwaveHitbox
@@ -23,6 +25,7 @@ enum BossState {
 var boss_state: BossState = BossState.DORMANT
 var phase: int = 1
 var _state_timer: float = 0.0
+var _aura_timer: float = 0.0
 var _current_move: String = "cleave"
 var _combo_follow_up: bool = false
 var _leap_target_x: float = 0.0
@@ -33,6 +36,12 @@ func _enemy_ready() -> void:
 	weapon_hitbox.source_owner = self
 	shockwave_hitbox.source_owner = self
 	health.health_changed.connect(_on_boss_hp_changed)
+	if GameState.boss_is_dead:
+		is_dead = true
+		visible = false
+		hurtbox.set_deferred("monitorable", false)
+		hurtbox.set_deferred("monitoring", false)
+		set_collision_layer_value(3, false)
 
 
 func activate_boss() -> void:
@@ -46,6 +55,8 @@ func activate_boss() -> void:
 
 
 func _enemy_physics(delta: float) -> void:
+	global_position.x = clampf(global_position.x, arena_min_x, arena_max_x)
+
 	if boss_state == BossState.DORMANT:
 		velocity.x = 0.0
 		model_rig.play_anim("Idle")
@@ -60,8 +71,16 @@ func _enemy_physics(delta: float) -> void:
 		phase = 2
 		model_rig.flash_hit(Color(1.0, 0.35, 0.12), 0.40)
 		SoundManager.play("boss_roar", 0.0, 0.90, 0.02)
+		VFXManager.spawn_shockwave(global_position, 2.8, Color(1.0, 0.35, 0.12))
 		GameState.request_camera_shake(0.45, 0.35)
 		GameState.banner_requested.emit("THE BINDING SURGES", "Phase II — The Siege-Warden unleashes his Leaping Slam!", Color(0.95, 0.42, 0.18))
+
+	# Subtle Phase 2 ember aura bursts
+	if phase == 2:
+		_aura_timer -= delta
+		if _aura_timer <= 0.0:
+			_aura_timer = 0.42
+			VFXManager.spawn_hit_burst(global_position + Vector3(0.0, 1.8, 0.0), Color(1.0, 0.42, 0.14), 5, 2.6)
 
 	match boss_state:
 		BossState.APPROACH:
@@ -75,7 +94,8 @@ func _enemy_physics(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
 			if _state_timer <= 0.0:
 				boss_state = BossState.LEAP_AIR
-				var dx := clampf(_leap_target_x - global_position.x, -9.0, 9.0)
+				var clamped_target := clampf(_leap_target_x, arena_min_x + 1.0, arena_max_x - 1.0)
+				var dx := clampf(clamped_target - global_position.x, -8.5, 8.5)
 				velocity.x = dx * 1.45
 				velocity.y = 11.2
 				model_rig.play_anim("Jump", 1.0, true)
@@ -120,6 +140,8 @@ func _start_melee(move_type: String) -> void:
 	_state_timer = (0.55 if move_type == "cleave" else 0.78) * speed_factor
 	model_rig.play_anim("Windup", 1.0 / speed_factor, true)
 	model_rig.flash_hit(Color(1.0, 0.55, 0.22), 0.16)
+	VFXManager.spawn_telegraph_glint(global_position + Vector3(float(facing) * 0.8, 2.55, 0.0), Color(1.0, 0.50, 0.18))
+	SoundManager.play("telegraph_glint", -4.5, 0.82)
 
 
 func _do_windup(delta: float) -> void:
